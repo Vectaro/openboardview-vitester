@@ -4,6 +4,9 @@
 
 #include "imgui/imgui.h"
 #include "confparse.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 
 #if __cplusplus < 201703L
@@ -123,17 +126,17 @@ void BackgroundImage::render(ImDrawList &draw, const ImVec2 &p_min, const ImVec2
 	if (!enabled)
 		return;
 
-	if (ImGui::BeginPopupModal("Error while loading background image")) {
-		ImGui::Text("There was an error while opening background image file(s)");
-		ImGui::Text("%s", error.c_str());
-		if (ImGui::Button("OK")) {
+	if (ImGui::BeginPopupModal(TRID("Error while loading background image"))) {
+		ImGui::Text("%s", T("There was an error while opening background image file(s)"));
+		ImGui::Text(T("%s"), error.c_str());
+		if (ImGui::Button(TRID("OK"))) {
 			ImGui::CloseCurrentPopup();
 			error.clear(); // clear errors once popup is closed
 		}
 		ImGui::EndPopup();
 	}
 	if (!error.empty()) {
-		ImGui::OpenPopup("Error while loading background image"); // Open error popup if there was an error
+		ImGui::OpenPopup(TRID("Error while loading background image")); // Open error popup if there was an error
 	}
 
 	selectedImage().render(draw, p_min, p_max, rotation);

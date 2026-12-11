@@ -3,13 +3,16 @@
 #include <string>
 
 #include "imgui/imgui.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 void RightAlignedText(const char *t, int w) {
 	ImVec2 s = ImGui::CalcTextSize(t);
 	s.x      = w - s.x;
 	ImGui::Dummy(s);
 	ImGui::SameLine();
-	ImGui::Text("%s", t);
+	ImGui::Text(T("%s"), t);
 }
 
 bool MenuItemWithCheckbox(const std::string &label, const std::string &shortcut, bool &selected, bool enabled) {

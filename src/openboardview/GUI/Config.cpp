@@ -71,8 +71,8 @@ void Config::readFromConfig(Confparse &obvconfig) {
 	if (dpi < 50) dpi = 50;
 	if (dpi > 400) dpi = 400;
 
-	windowX = obvconfig.ParseInt("windowX", 1100);
-	windowY = obvconfig.ParseInt("windowY", 700);
+	windowX = obvconfig.ParseInt("windowX", 1500);
+	windowY = obvconfig.ParseInt("windowY", 900);
 
 	fontSize            = obvconfig.ParseDouble("fontSize", 20);
 	fontName            = obvconfig.ParseStr("fontName", "");

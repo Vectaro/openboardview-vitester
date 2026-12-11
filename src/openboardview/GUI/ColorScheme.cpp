@@ -14,69 +14,105 @@ uint32_t ColorScheme::byte4swap(uint32_t x) {
 void ColorScheme::ThemeSetStyle(const char *name) {
 	ImGuiStyle &style = ImGui::GetStyle();
 
-	// non color-related settings
-	style.WindowBorderSize = 0.0f;
+	// non color-related settings: soft, rounded, roomy
+	style.WindowBorderSize  = 0.0f;
+	style.ChildBorderSize   = 1.0f;
+	style.PopupBorderSize   = 1.0f;
+	style.FrameBorderSize   = 0.0f;
+	// sizes are in unscaled pixels; at runtime the DPI scale is already baked into the style
+	const float k = style.FontScaleDpi > 0 ? style.FontScaleDpi : 1.0f;
+	style.WindowRounding    = 10.0f * k;
+	style.ChildRounding     = 8.0f * k;
+	style.FrameRounding     = 6.0f * k;
+	style.PopupRounding     = 8.0f * k;
+	style.GrabRounding      = 6.0f * k;
+	style.TabRounding       = 6.0f * k;
+	style.ScrollbarRounding = 8.0f * k;
+	style.ScrollbarSize     = 12.0f * k;
+	style.WindowPadding     = ImVec2(12 * k, 10 * k);
+	style.FramePadding      = ImVec2(9 * k, 5 * k);
+	style.ItemSpacing       = ImVec2(8 * k, 7 * k);
+	style.ItemInnerSpacing  = ImVec2(6 * k, 5 * k);
+	style.CellPadding       = ImVec2(6 * k, 4 * k);
+	style.GrabMinSize       = 12.0f * k;
+	style.WindowTitleAlign  = ImVec2(0.02f, 0.5f);
+	style.SeparatorTextBorderSize = 1.0f;
+
+	ImVec4 *c = style.Colors;
+	auto rgb  = [](int hex, float a) { return ImVec4(((hex >> 16) & 255) / 255.0f, ((hex >> 8) & 255) / 255.0f, (hex & 255) / 255.0f, a); };
 
 	if (strcmp(name, "dark") == 0) {
-		style.Colors[ImGuiCol_Text]          = ImVec4(0.90f, 0.90f, 0.90f, 1.00f);
-		style.Colors[ImGuiCol_TextDisabled]  = ImVec4(0.60f, 0.60f, 0.60f, 1.00f);
-		style.Colors[ImGuiCol_WindowBg]      = ImVec4(0.00f, 0.00f, 0.00f, 0.70f);
-		style.Colors[ImGuiCol_ChildBg]       = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-		style.Colors[ImGuiCol_PopupBg]       = ImVec4(0.05f, 0.05f, 0.10f, 0.90f);
-		style.Colors[ImGuiCol_Border]        = ImVec4(0.70f, 0.70f, 0.70f, 0.65f);
-		style.Colors[ImGuiCol_BorderShadow]  = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-		style.Colors[ImGuiCol_FrameBg] =
-		    ImVec4(0.30f, 0.30f, 0.30f, 1.0f); // Background of checkbox, radio button, plot, slider, text input
-		style.Colors[ImGuiCol_FrameBgHovered]       = ImVec4(0.90f, 0.80f, 0.80f, 0.40f);
-		style.Colors[ImGuiCol_FrameBgActive]        = ImVec4(0.90f, 0.65f, 0.65f, 0.45f);
-		style.Colors[ImGuiCol_TitleBg]              = ImVec4(0.27f, 0.27f, 0.54f, 0.83f);
-		style.Colors[ImGuiCol_TitleBgCollapsed]     = ImVec4(0.40f, 0.40f, 0.80f, 0.20f);
-		style.Colors[ImGuiCol_TitleBgActive]        = ImVec4(0.32f, 0.32f, 0.63f, 0.87f);
-		style.Colors[ImGuiCol_MenuBarBg]            = ImVec4(0.40f, 0.40f, 0.55f, 0.80f);
-		style.Colors[ImGuiCol_ScrollbarBg]          = ImVec4(0.20f, 0.25f, 0.30f, 0.60f);
-		style.Colors[ImGuiCol_ScrollbarGrab]        = ImVec4(0.40f, 0.40f, 0.80f, 0.30f);
-		style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.40f, 0.40f, 0.80f, 0.40f);
-		style.Colors[ImGuiCol_ScrollbarGrabActive]  = ImVec4(0.80f, 0.50f, 0.50f, 0.40f);
-		style.Colors[ImGuiCol_CheckMark]            = ImVec4(0.90f, 0.90f, 0.90f, 0.50f);
-		style.Colors[ImGuiCol_CheckboxSelectedBg]   = ImVec4(0.30f, 0.30f, 0.30f, 1.0f);
-		style.Colors[ImGuiCol_SliderGrab]           = ImVec4(1.00f, 1.00f, 1.00f, 0.30f);
-		style.Colors[ImGuiCol_SliderGrabActive]     = ImVec4(0.80f, 0.50f, 0.50f, 1.00f);
-		style.Colors[ImGuiCol_Button]               = ImVec4(0.67f, 0.40f, 0.40f, 0.60f);
-		style.Colors[ImGuiCol_ButtonHovered]        = ImVec4(0.67f, 0.40f, 0.40f, 1.00f);
-		style.Colors[ImGuiCol_ButtonActive]         = ImVec4(0.80f, 0.50f, 0.50f, 1.00f);
-		style.Colors[ImGuiCol_Header]               = ImVec4(0.40f, 0.40f, 0.90f, 0.45f);
-		style.Colors[ImGuiCol_HeaderHovered]        = ImVec4(0.45f, 0.45f, 0.90f, 0.80f);
-		style.Colors[ImGuiCol_HeaderActive]         = ImVec4(0.53f, 0.53f, 0.87f, 0.80f);
-		style.Colors[ImGuiCol_Separator]            = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
-		style.Colors[ImGuiCol_SeparatorHovered]     = ImVec4(0.70f, 0.60f, 0.60f, 1.00f);
-		style.Colors[ImGuiCol_SeparatorActive]      = ImVec4(0.90f, 0.70f, 0.70f, 1.00f);
-		style.Colors[ImGuiCol_ResizeGrip]           = ImVec4(1.00f, 1.00f, 1.00f, 0.30f);
-		style.Colors[ImGuiCol_ResizeGripHovered]    = ImVec4(1.00f, 1.00f, 1.00f, 0.60f);
-		style.Colors[ImGuiCol_ResizeGripActive]     = ImVec4(1.00f, 1.00f, 1.00f, 0.90f);
-		style.Colors[ImGuiCol_PlotLines]            = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
-		style.Colors[ImGuiCol_PlotLinesHovered]     = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_PlotHistogram]        = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_TextSelectedBg]       = ImVec4(0.00f, 0.00f, 1.00f, 0.35f);
-		style.Colors[ImGuiCol_ModalWindowDimBg]     = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
-		style.Colors[ImGuiCol_TableRowBg]           = ImVec4(0.05f, 0.05f, 0.10f, 0.90f);
-		style.Colors[ImGuiCol_TableRowBgAlt]        = ImVec4(0.10f, 0.10f, 0.20f, 0.90f);
+		// UI: slate greys with a calm blue accent
+		c[ImGuiCol_Text]                  = rgb(0xe6e8eb, 1);
+		c[ImGuiCol_TextDisabled]          = rgb(0x8b929b, 1);
+		c[ImGuiCol_WindowBg]              = rgb(0x1e2227, 1);
+		c[ImGuiCol_ChildBg]               = rgb(0x262b31, 0.55f);
+		c[ImGuiCol_PopupBg]               = rgb(0x23282e, 0.98f);
+		c[ImGuiCol_Border]                = rgb(0x3a414a, 0.9f);
+		c[ImGuiCol_BorderShadow]          = rgb(0x000000, 0);
+		c[ImGuiCol_FrameBg]               = rgb(0x2c323a, 1);
+		c[ImGuiCol_FrameBgHovered]        = rgb(0x353c45, 1);
+		c[ImGuiCol_FrameBgActive]         = rgb(0x3d4550, 1);
+		c[ImGuiCol_TitleBg]               = rgb(0x1a1d21, 1);
+		c[ImGuiCol_TitleBgActive]         = rgb(0x22272d, 1);
+		c[ImGuiCol_TitleBgCollapsed]      = rgb(0x1a1d21, 0.8f);
+		c[ImGuiCol_MenuBarBg]             = rgb(0x1a1d21, 1);
+		c[ImGuiCol_ScrollbarBg]           = rgb(0x1e2227, 0);
+		c[ImGuiCol_ScrollbarGrab]         = rgb(0x3a414a, 1);
+		c[ImGuiCol_ScrollbarGrabHovered]  = rgb(0x48505b, 1);
+		c[ImGuiCol_ScrollbarGrabActive]   = rgb(0x56606c, 1);
+		c[ImGuiCol_CheckMark]             = rgb(0x6cb6ff, 1);
+		c[ImGuiCol_CheckboxSelectedBg]    = rgb(0x2c323a, 1);
+		c[ImGuiCol_SliderGrab]            = rgb(0x5aa2e8, 1);
+		c[ImGuiCol_SliderGrabActive]      = rgb(0x7bb8f2, 1);
+		c[ImGuiCol_Button]                = rgb(0x323943, 1);
+		c[ImGuiCol_ButtonHovered]         = rgb(0x3e4753, 1);
+		c[ImGuiCol_ButtonActive]          = rgb(0x4a5563, 1);
+		c[ImGuiCol_Header]                = rgb(0x3b6ea5, 0.45f);
+		c[ImGuiCol_HeaderHovered]         = rgb(0x3b6ea5, 0.65f);
+		c[ImGuiCol_HeaderActive]          = rgb(0x3b6ea5, 0.85f);
+		c[ImGuiCol_Separator]             = rgb(0x3a414a, 1);
+		c[ImGuiCol_SeparatorHovered]      = rgb(0x5aa2e8, 0.8f);
+		c[ImGuiCol_SeparatorActive]       = rgb(0x5aa2e8, 1);
+		c[ImGuiCol_ResizeGrip]            = rgb(0x5aa2e8, 0.2f);
+		c[ImGuiCol_ResizeGripHovered]     = rgb(0x5aa2e8, 0.6f);
+		c[ImGuiCol_ResizeGripActive]      = rgb(0x5aa2e8, 0.9f);
+		c[ImGuiCol_Tab]                   = rgb(0x2a3038, 1);
+		c[ImGuiCol_TabHovered]            = rgb(0x3b6ea5, 0.8f);
+		c[ImGuiCol_TabSelected]           = rgb(0x34608f, 1);
+		c[ImGuiCol_TabSelectedOverline]   = rgb(0x6cb6ff, 1);
+		c[ImGuiCol_TabDimmed]             = rgb(0x24292f, 1);
+		c[ImGuiCol_TabDimmedSelected]     = rgb(0x2e4b6b, 1);
+		c[ImGuiCol_PlotLines]             = rgb(0xe6e8eb, 1);
+		c[ImGuiCol_PlotLinesHovered]      = rgb(0xffb454, 1);
+		c[ImGuiCol_PlotHistogram]         = rgb(0x5aa2e8, 1);
+		c[ImGuiCol_PlotHistogramHovered]  = rgb(0x7bb8f2, 1);
+		c[ImGuiCol_TableHeaderBg]         = rgb(0x2a3038, 1);
+		c[ImGuiCol_TableBorderStrong]     = rgb(0x3a414a, 1);
+		c[ImGuiCol_TableBorderLight]      = rgb(0x30363e, 1);
+		c[ImGuiCol_TableRowBg]            = rgb(0x000000, 0);
+		c[ImGuiCol_TableRowBgAlt]         = rgb(0xffffff, 0.03f);
+		c[ImGuiCol_TextSelectedBg]        = rgb(0x3b6ea5, 0.45f);
+		c[ImGuiCol_DragDropTarget]        = rgb(0xffb454, 0.9f);
+		c[ImGuiCol_NavCursor]             = rgb(0x6cb6ff, 1);
+		c[ImGuiCol_ModalWindowDimBg]      = rgb(0x000000, 0.45f);
+ // Background of checkbox, radio button, plot, slider, text input
 
-		this->backgroundColor          = byte4swap(0x000000ff);
-		this->boardFillColor           = byte4swap(0x2a2a2aff);
-		this->boardOutlineColor        = byte4swap(0xcc2222ff);
+		this->backgroundColor          = byte4swap(0x15181cff);
+		this->boardFillColor           = byte4swap(0x23282eff);
+		this->boardOutlineColor        = byte4swap(0x8a94a0ff);
 		this->partHullColor            = byte4swap(0x80808080);
-		this->partOutlineColor         = byte4swap(0x999999ff);
+		this->partOutlineColor         = byte4swap(0x8a94a0ff);
 		this->partFillColor            = byte4swap(0x111111ff);
 		this->partTextColor            = byte4swap(0x80808080);
 		this->partHighlightedColor     = byte4swap(0xffffffff);
 		this->partHighlightedFillColor = byte4swap(0x333333ff);
 		this->partHighlightedTextColor            = byte4swap(0x000000ff);
 		this->partHighlightedTextBackgroundColor  = byte4swap(0xcccc22ff);
-		this->pinDefaultColor          = byte4swap(0x4040ffff);
+		this->pinDefaultColor          = byte4swap(0x5aa2e8ff);
 		this->pinDefaultTextColor      = byte4swap(0xccccccff);
 		this->pinTextBackgroundColor   = byte4swap(0xffffff80);
-		this->pinGroundColor           = byte4swap(0x0300C3ff);
+		this->pinGroundColor           = byte4swap(0x7b6cd9ff);
 		this->pinNotConnectedColor     = byte4swap(0xaaaaaaff);
 		this->pinTestPadColor          = byte4swap(0x888888ff);
 		this->pinTestPadFillColor      = byte4swap(0x6c5b1fff);
@@ -109,49 +145,62 @@ void ColorScheme::ThemeSetStyle(const char *name) {
 		this->orMaskOutline = byte4swap(0x0);
 
 	} else {
-		// light theme default
-		style.Colors[ImGuiCol_Text]                 = ImVec4(0.00f, 0.00f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_TextDisabled]         = ImVec4(0.60f, 0.60f, 0.60f, 1.00f);
-		style.Colors[ImGuiCol_PopupBg]              = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
-		style.Colors[ImGuiCol_WindowBg]             = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
-		style.Colors[ImGuiCol_ChildBg]              = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-		style.Colors[ImGuiCol_Border]               = ImVec4(0.00f, 0.00f, 0.00f, 0.39f);
-		style.Colors[ImGuiCol_BorderShadow]         = ImVec4(1.00f, 1.00f, 1.00f, 0.10f);
-		style.Colors[ImGuiCol_FrameBg]              = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
-		style.Colors[ImGuiCol_FrameBgHovered]       = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
-		style.Colors[ImGuiCol_FrameBgActive]        = ImVec4(0.26f, 0.59f, 0.98f, 0.67f);
-		style.Colors[ImGuiCol_TitleBg]              = ImVec4(0.96f, 0.96f, 0.96f, 1.00f);
-		style.Colors[ImGuiCol_TitleBgCollapsed]     = ImVec4(1.00f, 1.00f, 1.00f, 0.51f);
-		style.Colors[ImGuiCol_TitleBgActive]        = ImVec4(0.82f, 0.82f, 0.82f, 1.00f);
-		style.Colors[ImGuiCol_MenuBarBg]            = ImVec4(0.82f, 0.82f, 0.82f, 1.00f);
-		style.Colors[ImGuiCol_ScrollbarBg]          = ImVec4(0.98f, 0.98f, 0.98f, 0.53f);
-		style.Colors[ImGuiCol_ScrollbarGrab]        = ImVec4(0.69f, 0.69f, 0.69f, 0.80f);
-		style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.49f, 0.49f, 0.49f, 0.80f);
-		style.Colors[ImGuiCol_ScrollbarGrabActive]  = ImVec4(0.49f, 0.49f, 0.49f, 1.00f);
-		style.Colors[ImGuiCol_CheckMark]            = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_CheckboxSelectedBg]   = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
-		style.Colors[ImGuiCol_SliderGrab]           = ImVec4(0.26f, 0.59f, 0.98f, 0.78f);
-		style.Colors[ImGuiCol_SliderGrabActive]     = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_Button]               = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
-		style.Colors[ImGuiCol_ButtonHovered]        = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_ButtonActive]         = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_Header]               = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
-		style.Colors[ImGuiCol_HeaderHovered]        = ImVec4(0.26f, 0.59f, 0.98f, 0.80f);
-		style.Colors[ImGuiCol_HeaderActive]         = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_Separator]            = ImVec4(0.39f, 0.39f, 0.39f, 1.00f);
-		style.Colors[ImGuiCol_SeparatorHovered]     = ImVec4(0.26f, 0.59f, 0.98f, 0.78f);
-		style.Colors[ImGuiCol_SeparatorActive]      = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-		style.Colors[ImGuiCol_ResizeGrip]           = ImVec4(1.00f, 1.00f, 1.00f, 0.00f);
-		style.Colors[ImGuiCol_ResizeGripHovered]    = ImVec4(0.26f, 0.59f, 0.98f, 0.67f);
-		style.Colors[ImGuiCol_ResizeGripActive]     = ImVec4(0.26f, 0.59f, 0.98f, 0.95f);
-		style.Colors[ImGuiCol_PlotLines]            = ImVec4(0.39f, 0.39f, 0.39f, 1.00f);
-		style.Colors[ImGuiCol_PlotLinesHovered]     = ImVec4(1.00f, 0.43f, 0.35f, 1.00f);
-		style.Colors[ImGuiCol_PlotHistogram]        = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
-		style.Colors[ImGuiCol_TextSelectedBg]       = ImVec4(0.26f, 0.59f, 0.98f, 0.35f);
-		style.Colors[ImGuiCol_ModalWindowDimBg]     = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
-		style.Colors[ImGuiCol_TableRowBg]           = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
-		style.Colors[ImGuiCol_TableRowBgAlt]        = ImVec4(0.82f, 0.82f, 0.82f, 1.00f);
+		// light theme
+		// UI: soft off-white with the same blue accent
+		c[ImGuiCol_Text]                  = rgb(0x1f2328, 1);
+		c[ImGuiCol_TextDisabled]          = rgb(0x7a828c, 1);
+		c[ImGuiCol_WindowBg]              = rgb(0xf4f5f7, 1);
+		c[ImGuiCol_ChildBg]               = rgb(0xffffff, 0.6f);
+		c[ImGuiCol_PopupBg]               = rgb(0xffffff, 0.98f);
+		c[ImGuiCol_Border]                = rgb(0xd5d9df, 1);
+		c[ImGuiCol_BorderShadow]          = rgb(0x000000, 0);
+		c[ImGuiCol_FrameBg]               = rgb(0xe4e8ee, 1);
+		c[ImGuiCol_FrameBgHovered]        = rgb(0xd9dfe7, 1);
+		c[ImGuiCol_FrameBgActive]         = rgb(0xcdd5df, 1);
+		c[ImGuiCol_TitleBg]               = rgb(0xe8eaee, 1);
+		c[ImGuiCol_TitleBgActive]         = rgb(0xdfe3e9, 1);
+		c[ImGuiCol_TitleBgCollapsed]      = rgb(0xe8eaee, 0.8f);
+		c[ImGuiCol_MenuBarBg]             = rgb(0xeceef1, 1);
+		c[ImGuiCol_ScrollbarBg]           = rgb(0xf4f5f7, 0);
+		c[ImGuiCol_ScrollbarGrab]         = rgb(0xc9ced6, 1);
+		c[ImGuiCol_ScrollbarGrabHovered]  = rgb(0xb5bcc6, 1);
+		c[ImGuiCol_ScrollbarGrabActive]   = rgb(0xa1a9b5, 1);
+		c[ImGuiCol_CheckMark]             = rgb(0x2f74c0, 1);
+		c[ImGuiCol_CheckboxSelectedBg]    = rgb(0xffffff, 1);
+		c[ImGuiCol_SliderGrab]            = rgb(0x2f74c0, 1);
+		c[ImGuiCol_SliderGrabActive]      = rgb(0x235a96, 1);
+		c[ImGuiCol_Button]                = rgb(0xe3e7ec, 1);
+		c[ImGuiCol_ButtonHovered]         = rgb(0xd6dce3, 1);
+		c[ImGuiCol_ButtonActive]          = rgb(0xc7cfd9, 1);
+		c[ImGuiCol_Header]                = rgb(0x2f74c0, 0.18f);
+		c[ImGuiCol_HeaderHovered]         = rgb(0x2f74c0, 0.30f);
+		c[ImGuiCol_HeaderActive]          = rgb(0x2f74c0, 0.42f);
+		c[ImGuiCol_Separator]             = rgb(0xd5d9df, 1);
+		c[ImGuiCol_SeparatorHovered]      = rgb(0x2f74c0, 0.7f);
+		c[ImGuiCol_SeparatorActive]       = rgb(0x2f74c0, 1);
+		c[ImGuiCol_ResizeGrip]            = rgb(0x2f74c0, 0.15f);
+		c[ImGuiCol_ResizeGripHovered]     = rgb(0x2f74c0, 0.5f);
+		c[ImGuiCol_ResizeGripActive]      = rgb(0x2f74c0, 0.8f);
+		c[ImGuiCol_Tab]                   = rgb(0xe3e7ec, 1);
+		c[ImGuiCol_TabHovered]            = rgb(0xcfe0f3, 1);
+		c[ImGuiCol_TabSelected]           = rgb(0xffffff, 1);
+		c[ImGuiCol_TabSelectedOverline]   = rgb(0x2f74c0, 1);
+		c[ImGuiCol_TabDimmed]             = rgb(0xe8eaee, 1);
+		c[ImGuiCol_TabDimmedSelected]     = rgb(0xf4f5f7, 1);
+		c[ImGuiCol_PlotLines]             = rgb(0x1f2328, 1);
+		c[ImGuiCol_PlotLinesHovered]      = rgb(0xd9822b, 1);
+		c[ImGuiCol_PlotHistogram]         = rgb(0x2f74c0, 1);
+		c[ImGuiCol_PlotHistogramHovered]  = rgb(0x235a96, 1);
+		c[ImGuiCol_TableHeaderBg]         = rgb(0xe8eaee, 1);
+		c[ImGuiCol_TableBorderStrong]     = rgb(0xd5d9df, 1);
+		c[ImGuiCol_TableBorderLight]      = rgb(0xe3e7ec, 1);
+		c[ImGuiCol_TableRowBg]            = rgb(0x000000, 0);
+		c[ImGuiCol_TableRowBgAlt]         = rgb(0x000000, 0.025f);
+		c[ImGuiCol_TextSelectedBg]        = rgb(0x2f74c0, 0.25f);
+		c[ImGuiCol_DragDropTarget]        = rgb(0xd9822b, 0.9f);
+		c[ImGuiCol_NavCursor]             = rgb(0x2f74c0, 1);
+		c[ImGuiCol_ModalWindowDimBg]      = rgb(0x000000, 0.25f);
+
 
 		this->backgroundColor          = byte4swap(0xffffffff);
 		this->boardFillColor           = byte4swap(0xddddddff);
@@ -202,7 +251,7 @@ void ColorScheme::ThemeSetStyle(const char *name) {
 }
 
 void ColorScheme::readFromConfig(Confparse &obvconfig) {
-	const char *v = obvconfig.ParseStr("colorTheme", "light");
+	const char *v = obvconfig.ParseStr("colorTheme", "dark");
 	ThemeSetStyle(v);
 
 	/*
