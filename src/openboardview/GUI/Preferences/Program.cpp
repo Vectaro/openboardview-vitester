@@ -10,6 +10,9 @@
 #include "GUI/DPI.h"
 #include "GUI/Fonts.h"
 #include "GUI/widgets.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Preferences {
 
@@ -18,7 +21,7 @@ Program::Program(KeyBindings &keybindings, Confparse &obvconfig, Config &config,
 }
 
 void Program::menuItem() {
-	if (ImGui::MenuItem("Program Preferences")) {
+	if (ImGui::MenuItem(TRID("Program Preferences"))) {
 		// Make a copy to be able to restore if cancelled
 		configCopy = config;
 		shown = true;
@@ -31,40 +34,40 @@ void Program::render() {
 	ImGuiStyle &style = ImGui::GetStyle();
 
 	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), 0, ImVec2(0.5f, 0.5f));
-	if (ImGui::BeginPopupModal("Program Preferences", &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (ImGui::BeginPopupModal(TRID("Program Preferences"), &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
 		shown = false;
 		wasOpen = true;
 
 		int t;
 
 		t = config.windowX;
-		RightAlignedText("Window width", DPI(250));
+		RightAlignedText(T("Window width"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputInt("##windowX", &t)) {
+		if (ImGui::InputInt(TRID("##windowX"), &t)) {
 			if (t > 400) config.windowX = t;
 		}
 
 		t = config.windowY;
-		RightAlignedText("Window height", DPI(250));
+		RightAlignedText(T("Window height"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputInt("##windowY", &t)) {
+		if (ImGui::InputInt(TRID("##windowY"), &t)) {
 			if (t > 320) config.windowY = t;
 		}
 
 		std::vector<char> newFont(config.fontName.c_str(), config.fontName.c_str() + config.fontName.size() + 1); // Copy string data + '\0' char
 		if (newFont.size() < 256)                                          // reserve space for new font name
 			newFont.resize(256, '\0');                                     // Max font name length is 255 characters
-		RightAlignedText("Font name", DPI(250));
+		RightAlignedText(T("Font name"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputText("##fontName", newFont.data(), newFont.size())) {
+		if (ImGui::InputText(TRID("##fontName"), newFont.data(), newFont.size())) {
 			config.fontName = newFont.data();
 			boardView.reloadFonts = true;
 		}
 
 		t = config.fontSize;
-		RightAlignedText("Font size", DPI(250));
+		RightAlignedText(T("Font size"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputInt("##fontSize", &t)) {
+		if (ImGui::InputInt(TRID("##fontSize"), &t)) {
 			if (t < 8) {
 				t = 8;
 			} else if (t > Fonts::MAX_FONT_SIZE) { // 50 is a value that hopefully should not break with too many fonts and 1024x1024 texture limits
@@ -74,9 +77,9 @@ void Program::render() {
 		}
 
 		t = config.dpi;
-		RightAlignedText("Screen DPI", DPI(250));
+		RightAlignedText(T("Screen DPI"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputInt("##dpi", &t)) {
+		if (ImGui::InputInt(TRID("##dpi"), &t)) {
 			if ((t > 25) && (t < 600)) {
 				config.dpi = t;
 				setDPI(t);
@@ -86,17 +89,17 @@ void Program::render() {
 #ifdef _WIN32
 		ImGui::Separator();
 
-		RightAlignedText("PDF software executable", DPI(250));
+		RightAlignedText(T("PDF software executable"), DPI(250));
 		ImGui::SameLine();
 
 		std::vector<char> newpdfSoftwarePath(config.pdfSoftwarePath.c_str(), config.pdfSoftwarePath.c_str() + config.pdfSoftwarePath.size() + 1); // Copy string data + '\0' char
 		if (newpdfSoftwarePath.size() < 32768) // reserve space for new path
 			newpdfSoftwarePath.resize(32768, '\0'); // Max path length is 32768 characters
-		if (ImGui::InputText("##pdfSoftwarePath", newpdfSoftwarePath.data(), newpdfSoftwarePath.size())) {
+		if (ImGui::InputText(TRID("##pdfSoftwarePath"), newpdfSoftwarePath.data(), newpdfSoftwarePath.size())) {
 			config.pdfSoftwarePath = newpdfSoftwarePath.data();
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Browse##pdfSoftwarePath")) {
+		if (ImGui::Button(TRID("Browse##pdfSoftwarePath"))) {
 			auto path = show_file_picker();
 			if (!path.empty()) {
 				config.pdfSoftwarePath = path.string();
@@ -108,52 +111,52 @@ void Program::render() {
 
 
 		t = config.zoomFactor * 10;
-		RightAlignedText("Zoom step", DPI(250));
+		RightAlignedText(T("Zoom step"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputInt("##zoomStep", &t)) {
+		if (ImGui::InputInt(TRID("##zoomStep"), &t)) {
 			config.zoomFactor = t / 10.0f;
 		}
 
-		RightAlignedText("Zoom modifier", DPI(250));
+		RightAlignedText(T("Zoom modifier"), DPI(250));
 		ImGui::SameLine();
-		ImGui::InputInt("##zoomModifier", &config.zoomModifier);
+		ImGui::InputInt(TRID("##zoomModifier"), &config.zoomModifier);
 
-		RightAlignedText("Show info panel", DPI(250));
+		RightAlignedText(T("Show info panel"), DPI(250));
 		ImGui::SameLine();
-		ImGui::Checkbox("##showInfoPanel", &config.showInfoPanel);
+		ImGui::Checkbox(TRID("##showInfoPanel"), &config.showInfoPanel);
 
-		RightAlignedText("Info panel zoom", DPI(250));
+		RightAlignedText(T("Info panel zoom"), DPI(250));
 		ImGui::SameLine();
-		if (ImGui::InputFloat("##partZoomScaleOutFactor", &config.partZoomScaleOutFactor)) {
+		if (ImGui::InputFloat(TRID("##partZoomScaleOutFactor"), &config.partZoomScaleOutFactor)) {
 			if (config.partZoomScaleOutFactor < 1.1) config.partZoomScaleOutFactor = 1.1;
 		}
 
-		RightAlignedText("Center/zoom search results", DPI(250));
+		RightAlignedText(T("Center/zoom search results"), DPI(250));
 		ImGui::SameLine();
-		ImGui::Checkbox("##centerZoomSearchResults", &config.centerZoomSearchResults);
+		ImGui::Checkbox(TRID("##centerZoomSearchResults"), &config.centerZoomSearchResults);
 
-		RightAlignedText("Panning step", DPI(250));
+		RightAlignedText(T("Panning step"), DPI(250));
 		ImGui::SameLine();
-		ImGui::InputInt("##panningStep", &config.panFactor);
+		ImGui::InputInt(TRID("##panningStep"), &config.panFactor);
 
-		RightAlignedText("Pan modifier", DPI(250));
+		RightAlignedText(T("Pan modifier"), DPI(250));
 		ImGui::SameLine();
-		ImGui::InputInt("##panModifier", &config.panModifier);
+		ImGui::InputInt(TRID("##panModifier"), &config.panModifier);
 
-		RightAlignedText("Flip mode", DPI(250));
+		RightAlignedText(T("Flip mode"), DPI(250));
 		ImGui::SameLine();
-		ImGui::RadioButton("Viewport", &config.flipMode, 0);
+		ImGui::RadioButton(TRID("Viewport"), &config.flipMode, 0);
 		ImGui::SameLine();
-		ImGui::RadioButton("Mouse", &config.flipMode, 1);
+		ImGui::RadioButton(TRID("Mouse"), &config.flipMode, 1);
 
-		RightAlignedText("Show FPS", DPI(250));
+		RightAlignedText(T("Show FPS"), DPI(250));
 		ImGui::SameLine();
-		ImGui::Checkbox("##showFPS", &config.showFPS);
+		ImGui::Checkbox(TRID("##showFPS"), &config.showFPS);
 
 		ImGui::SameLine();
-		RightAlignedText("Slow CPU", DPI(150));
+		RightAlignedText(T("Slow CPU"), DPI(150));
 		ImGui::SameLine();
-		if (ImGui::Checkbox("##slowCPU", &config.slowCPU)) {
+		if (ImGui::Checkbox(TRID("##slowCPU"), &config.slowCPU)) {
 			style.AntiAliasedLines = !config.slowCPU;
 			style.AntiAliasedFill  = !config.slowCPU;
 		}
@@ -166,7 +169,7 @@ void Program::render() {
 		{
 			char keybuf[1024];
 			int i;
-			ImGui::Text("FZ Key");
+			ImGui::Text("%s", T("FZ Key"));
 			ImGui::SameLine();
 			for (i = 0; i < 44; i++) {
 				sprintf(keybuf + (i * 12),
@@ -192,7 +195,7 @@ void Program::render() {
 		{
 			char caekeybuf[1024];
 			int i;
-			ImGui::Text("CAE Key");
+			ImGui::Text("%s", T("CAE Key"));
 			ImGui::SameLine();
 			for (i = 0; i < 44; i++) {
 				sprintf(caekeybuf + (i * 12),
@@ -215,25 +218,25 @@ void Program::render() {
 		}
 
 		ImGui::Separator();
-		ImGui::Text("XZZ PCB Key");
+		ImGui::Text("%s", T("XZZ PCB Key"));
 		ImGui::SameLine();
 
 		std::vector<char> newXZZPCBKey(config.XZZPCBKeyStr.c_str(), config.XZZPCBKeyStr.c_str() + config.XZZPCBKeyStr.size() + 1); // Copy string data + '\0' char
 		if (newXZZPCBKey.size() < 19) // reserve space for new key
 			newXZZPCBKey.resize(19, '\0'); // Max string length is 18 (2 chars fo 0x prefix, 16 hex chars) + 1 nul char
-		if (ImGui::InputText("##XZZPCBKey", newXZZPCBKey.data(), newXZZPCBKey.size())) {
+		if (ImGui::InputText(TRID("##XZZPCBKey"), newXZZPCBKey.data(), newXZZPCBKey.size())) {
 			config.SetXZZPCBKey(newXZZPCBKey.data());
 		}
 
 		ImGui::Separator();
 
-		if (ImGui::Button("Save")) {
+		if (ImGui::Button(TRID("Save"))) {
 			config.writeToConfig(obvconfig);
 			ImGui::CloseCurrentPopup();
 			wasOpen = false;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel") || this->keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Cancel")) || this->keybindings.isPressed("CloseDialog")) {
 			config = configCopy;
 			setDPI(config.dpi);
 			boardView.reloadFonts = true;
@@ -241,7 +244,7 @@ void Program::render() {
 			wasOpen = false;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Reset")) {
+		if (ImGui::Button(TRID("Reset"))) {
 			config = Config{};
 		}
 
@@ -260,7 +263,7 @@ void Program::render() {
 	}
 
 	if (shown) {
-		ImGui::OpenPopup("Program Preferences");
+		ImGui::OpenPopup(TRID("Program Preferences"));
 	}
 }
 

@@ -4,13 +4,16 @@
 
 #include <algorithm>
 #include <iostream>
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 namespace Preferences {
 
 Keyboard::Keyboard(KeyBindings &keybindings, Confparse &obvconfig) : keybindings(keybindings), obvconfig(obvconfig) {
 }
 
 void Keyboard::menuItem() {
-	if (ImGui::MenuItem("Keyboard Preferences")) {
+	if (ImGui::MenuItem(TRID("Keyboard Preferences"))) {
 		shown = true;
 	}
 }
@@ -19,7 +22,7 @@ void Keyboard::render() {
 	bool p_open = true;
 	auto &io = ImGui::GetIO();
 	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), 0, ImVec2(0.5f, 0.5f));
-	if (ImGui::BeginPopupModal("Keyboard Preferences", &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (ImGui::BeginPopupModal(TRID("Keyboard Preferences"), &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
 		shown = false;
 		was_open = true;
 
@@ -42,7 +45,7 @@ void Keyboard::render() {
 			for (auto &kbs : keybindings.keybindings) {
 				ImGui::TableNextRow();
 				ImGui::TableSetColumnIndex(0);
-				ImGui::Text("%s", kbs.first.c_str()); // binding name
+				ImGui::TextUnformatted(T(kbs.first.c_str())); // binding name
 
 
 				auto &bindings = kbs.second; // reference because we add/delete from it below
@@ -62,7 +65,7 @@ void Keyboard::render() {
 						++it;
 					}
 					ImGui::SameLine();
-					ImGui::Text("%s", keys.c_str());
+					ImGui::Text(T("%s"), keys.c_str());
 
 					colindex++;
 				}
@@ -82,10 +85,10 @@ void Keyboard::render() {
 					ImGui::SameLine();
 					if (!keys.empty()) {
 						// Show current pressed keys
-						ImGui::Text("%s", keys.c_str());
+						ImGui::Text(T("%s"), keys.c_str());
 					} else {
 						// Or a message indicating to press a key
-						ImGui::Text("%s", "<Press a key>");
+						ImGui::Text(T("%s"), "<Press a key>");
 					}
 
 					// Dot not attempt to add a key if the X button is being clicked
@@ -130,19 +133,19 @@ void Keyboard::render() {
 			ImGui::EndTable();
 		}
 
-		if (ImGui::Button("Save")) {
+		if (ImGui::Button(TRID("Save"))) {
 			keybindings.writeToConfig(obvconfig);
 			ImGui::CloseCurrentPopup();
 			was_open = false;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel") || keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Cancel")) || keybindings.isPressed("CloseDialog")) {
 			keybindings.readFromConfig(obvconfig);
 			ImGui::CloseCurrentPopup();
 			was_open = false;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Default")) {
+		if (ImGui::Button(TRID("Default"))) {
 			keybindings.reset();
 		}
 
@@ -159,7 +162,7 @@ void Keyboard::render() {
 	}
 
 	if (shown) {
-		ImGui::OpenPopup("Keyboard Preferences");
+		ImGui::OpenPopup(TRID("Keyboard Preferences"));
 	}
 }
 

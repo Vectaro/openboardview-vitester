@@ -4,6 +4,9 @@
 
 #include "GUI/DPI.h"
 #include "GUI/widgets.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Preferences {
 
@@ -12,65 +15,65 @@ BoardAppearance::BoardAppearance(Confparse &obvconfig, Config &config)
 }
 
 void BoardAppearance::render() {
-	RightAlignedText("Annotation flag size", DPI(250));
+	RightAlignedText(T("Annotation flag size"), DPI(250));
 	ImGui::SameLine();
-	ImGui::InputInt("##annotationBoxSize", &config.annotationBoxSize);
+	ImGui::InputInt(TRID("##annotationBoxSize"), &config.annotationBoxSize);
 
-	RightAlignedText("Annotation flag offset", DPI(250));
+	RightAlignedText(T("Annotation flag offset"), DPI(250));
 	ImGui::SameLine();
-	ImGui::InputInt("##annotationBoxOffset", &config.annotationBoxOffset);
+	ImGui::InputInt(TRID("##annotationBoxOffset"), &config.annotationBoxOffset);
 
-	RightAlignedText("Pin-1/A1 count threshold", DPI(250));
+	RightAlignedText(T("Pin-1/A1 count threshold"), DPI(250));
 	ImGui::SameLine();
-	if (ImGui::InputInt("##pinA1threshold", &config.pinA1threshold)) {
+	if (ImGui::InputInt(TRID("##pinA1threshold"), &config.pinA1threshold)) {
 		if (config.pinA1threshold < 1) config.pinA1threshold = 1;
 	}
 
-	RightAlignedText("Pin select masks", DPI(250));
+	RightAlignedText(T("Pin select masks"), DPI(250));
 	ImGui::SameLine();
-	ImGui::Checkbox("##pinSelectMasks", &config.pinSelectMasks);
+	ImGui::Checkbox(TRID("##pinSelectMasks"), &config.pinSelectMasks);
 
-	RightAlignedText("Pin halo", DPI(250));
+	RightAlignedText(T("Pin halo"), DPI(250));
 	ImGui::SameLine();
-	ImGui::Checkbox("##pinHalo", &config.pinHalo);
+	ImGui::Checkbox(TRID("##pinHalo"), &config.pinHalo);
 
-	RightAlignedText("Halo diameter", DPI(250));
+	RightAlignedText(T("Halo diameter"), DPI(250));
 	ImGui::SameLine();
-	ImGui::InputFloat("##haloDiameter", &config.pinHaloDiameter);
+	ImGui::InputFloat(TRID("##haloDiameter"), &config.pinHaloDiameter);
 
-	RightAlignedText("Halo thickness", DPI(250));
+	RightAlignedText(T("Halo thickness"), DPI(250));
 	ImGui::SameLine();
-	ImGui::InputFloat("##haloThickness", &config.pinHaloThickness);
+	ImGui::InputFloat(TRID("##haloThickness"), &config.pinHaloThickness);
 
-	RightAlignedText("Show net web", DPI(250));
+	RightAlignedText(T("Show net web"), DPI(250));
 	ImGui::SameLine();
-	ImGui::Checkbox("##showNetWeb", &config.showNetWeb);
+	ImGui::Checkbox(TRID("##showNetWeb"), &config.showNetWeb);
 
-	RightAlignedText("Net web thickness", DPI(250));
+	RightAlignedText(T("Net web thickness"), DPI(250));
 	ImGui::SameLine();
-	ImGui::InputInt("##netWebThickness", &config.netWebThickness);
+	ImGui::InputInt(TRID("##netWebThickness"), &config.netWebThickness);
 
-	RightAlignedText("Fill parts", DPI(250));
+	RightAlignedText(T("Fill parts"), DPI(250));
 	ImGui::SameLine();
-	ImGui::Checkbox("##fillParts", &config.fillParts);
-
-	ImGui::SameLine();
-	RightAlignedText("Fill board", DPI(150));
-	ImGui::SameLine();
-	ImGui::Checkbox("##boardFill", &config.boardFill);
-
-	RightAlignedText("Board fill spacing", DPI(250));
-	ImGui::SameLine();
-	ImGui::InputInt("##boardFillSpacing", &config.boardFillSpacing);
-
-	RightAlignedText("Show parts name", DPI(250));
-	ImGui::SameLine();
-	ImGui::Checkbox("##showPartName", &config.showPartName);
+	ImGui::Checkbox(TRID("##fillParts"), &config.fillParts);
 
 	ImGui::SameLine();
-	RightAlignedText("Show pins name", DPI(150));
+	RightAlignedText(T("Fill board"), DPI(150));
 	ImGui::SameLine();
-	ImGui::Checkbox("##showPinName", &config.showPinName);
+	ImGui::Checkbox(TRID("##boardFill"), &config.boardFill);
+
+	RightAlignedText(T("Board fill spacing"), DPI(250));
+	ImGui::SameLine();
+	ImGui::InputInt(TRID("##boardFillSpacing"), &config.boardFillSpacing);
+
+	RightAlignedText(T("Show parts name"), DPI(250));
+	ImGui::SameLine();
+	ImGui::Checkbox(TRID("##showPartName"), &config.showPartName);
+
+	ImGui::SameLine();
+	RightAlignedText(T("Show pins name"), DPI(150));
+	ImGui::SameLine();
+	ImGui::Checkbox(TRID("##showPinName"), &config.showPinName);
 }
 
 } // namespace Preferences
