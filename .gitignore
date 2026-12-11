@@ -67,3 +67,4 @@ share
 
 # VS Code
 .vscode
+win_build/
