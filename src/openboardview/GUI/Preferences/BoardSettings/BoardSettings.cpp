@@ -4,6 +4,9 @@
 #include "imgui/misc/cpp/imgui_stdlib.h"
 
 #include "platform.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Preferences {
 
@@ -11,14 +14,14 @@ BoardSettings::BoardSettings(const KeyBindings &keybindings, ::BackgroundImage &
 }
 
 void BoardSettings::menuItem() {
-	if (ImGui::MenuItem("Board Settings")) {
+	if (ImGui::MenuItem(TRID("Board Settings"))) {
 		shown = true;
 	}
 }
 
 void BoardSettings::render() {
 	if (shown) {
-		ImGui::Begin("Board Settings", &shown, ImGuiWindowFlags_AlwaysAutoResize);
+		ImGui::Begin(TRID("Board Settings"), &shown, ImGuiWindowFlags_AlwaysAutoResize);
 
 		ImGui::Separator();
 		pdfFilePreferences.render(true);
@@ -27,26 +30,26 @@ void BoardSettings::render() {
 		backgroundImagePreferences.render(true);
 
 		ImGui::Separator();
-		ImGui::Text("%s", "Note: board settings are stored in the .conf file associated with the boardview file.");
+		ImGui::Text(T("%s"), "Note: board settings are stored in the .conf file associated with the boardview file.");
 
 		if (!shown) { // modal just closed after title bar close button clicked, Save/Cancel modify shown so this must stay above
 			pdfFilePreferences.cancel();
 			backgroundImagePreferences.cancel();
 		}
 
-		if (ImGui::Button("Save")) {
+		if (ImGui::Button(TRID("Save"))) {
 			shown = false;
 			pdfFilePreferences.save();
 			backgroundImagePreferences.save();
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel") || (ImGui::IsWindowHovered() && this->keybindings.isPressed("CloseDialog"))) {
+		if (ImGui::Button(TRID("Cancel")) || (ImGui::IsWindowHovered() && this->keybindings.isPressed("CloseDialog"))) {
 			shown = false;
 			pdfFilePreferences.cancel();
 			backgroundImagePreferences.cancel();
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Clear")) {
+		if (ImGui::Button(TRID("Clear"))) {
 			pdfFilePreferences.clear();
 			backgroundImagePreferences.clear();
 		}

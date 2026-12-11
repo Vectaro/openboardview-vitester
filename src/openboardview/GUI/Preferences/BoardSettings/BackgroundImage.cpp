@@ -4,6 +4,9 @@
 #include "imgui/misc/cpp/imgui_stdlib.h"
 
 #include "platform.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Preferences {
 
@@ -11,13 +14,13 @@ BackgroundImage::BackgroundImage(::BackgroundImage &backgroundImage) : backgroun
 }
 
 void BackgroundImage::errorPopup() {
-	if (ImGui::BeginPopupModal("Error##PreferencesBackgroundImage")) {
+	if (ImGui::BeginPopupModal(TRID("Error##PreferencesBackgroundImage"))) {
 
-		ImGui::Text("There was an error while opening the selected image file(s)");
+		ImGui::Text("%s", T("There was an error while opening the selected image file(s)"));
 		for (const auto &filename : erroredFiles) {
-			ImGui::Text("%s", filename.c_str());
+			ImGui::Text(T("%s"), filename.c_str());
 		}
-		if (ImGui::Button("OK")) {
+		if (ImGui::Button(TRID("OK"))) {
 			ImGui::CloseCurrentPopup();
 			erroredFiles.clear(); // clear error flag once popup is closed;
 		}
@@ -27,7 +30,7 @@ void BackgroundImage::errorPopup() {
 }
 
 void BackgroundImage::imageSettings(const std::string &name, Image &image) {
-	ImGui::Text("%s image settings", name.c_str());
+	ImGui::Text(T("%s image settings"), name.c_str());
 	std::string filename = image.file.string();
 	if (ImGui::InputText((name + " file").c_str(), &filename)) {
 		image.file = filename;
@@ -100,7 +103,7 @@ void BackgroundImage::render(bool shown) {
 
 
 	if (!erroredFiles.empty()) {
-		ImGui::OpenPopup("Error##PreferencesBackgroundImage"); // Open error popup if there was an error
+		ImGui::OpenPopup(TRID("Error##PreferencesBackgroundImage")); // Open error popup if there was an error
 	}
 	errorPopup(); // Render error popup if opened
 

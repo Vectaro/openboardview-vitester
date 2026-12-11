@@ -4,6 +4,9 @@
 #include "imgui/misc/cpp/imgui_stdlib.h"
 
 #include "platform.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Preferences {
 
@@ -32,14 +35,14 @@ void PDFFile::render(bool shown) {
 			pdfFileCopy = pdfFile; // Make a copy to be able to restore if cancelled
 		}
 
-		ImGui::Text("PDF file settings");
+		ImGui::Text("%s", T("PDF file settings"));
 
 		std::string pdfFilePath = pdfFile.path.string();
-		if (ImGui::InputText("PDF File", &pdfFilePath)) {
+		if (ImGui::InputText(TRID("PDF File"), &pdfFilePath)) {
 			pdfFile.path = pdfFilePath;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Browse##pdfFilePath")) {
+		if (ImGui::Button(TRID("Browse##pdfFilePath"))) {
 			auto path = show_file_picker();
 			if (!path.empty()) {
 				pdfFilePath = path.string();
