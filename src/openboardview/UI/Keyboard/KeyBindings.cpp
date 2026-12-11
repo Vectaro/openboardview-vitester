@@ -20,7 +20,7 @@ const std::unordered_map<std::string, std::string> KeyBindings::deserializeName 
 	{"Equals", "="}
 };
 
-const std::array<std::pair<const std::string, const std::string>, 26> KeyBindings::descriptions{{
+const std::array<std::pair<const std::string, const std::string>, 31> KeyBindings::descriptions{{
 	{"Open", "Load file"},
 	{"Quit", "Quit"},
 	{"CloseDialog", "Close dialog/popup"},
@@ -47,6 +47,11 @@ const std::array<std::pair<const std::string, const std::string>, 26> KeyBinding
 	{"PartList", "Show/hide component list"},
 	{"NetList", "Show/hide component list"},
 	{"TogglePins", "Show/hide pins"},
+	{"", ""}, // Separator for display
+	{"TesterRecord", "V-I tester: record the curve"},
+	{"TesterNext", "V-I tester: next unmeasured net"},
+	{"TesterPrev", "V-I tester: previous net"},
+	{"TesterToggle", "V-I tester: show/hide the window"},
 }};
 
 KeyBindings::KeyBindings() {
@@ -92,6 +97,11 @@ void KeyBindings::reset() {
 	keybindings["PartList"] = {KeyBinding(ImGuiKey_K)};
 	keybindings["TogglePins"] = {KeyBinding(ImGuiKey_P)};
 	keybindings["Clear"] = {KeyBinding(ImGuiKey_Escape)};
+
+	keybindings["TesterRecord"] = {KeyBinding(ImGuiKey_Enter), KeyBinding(ImGuiKey_KeypadEnter)};
+	keybindings["TesterNext"] = {KeyBinding(ImGuiKey_PageDown)};
+	keybindings["TesterPrev"] = {KeyBinding(ImGuiKey_PageUp)};
+	keybindings["TesterToggle"] = {KeyBinding(ImGuiKey_F2)};
 }
 
 
