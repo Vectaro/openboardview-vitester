@@ -21,6 +21,7 @@
 #include "PDFBridge/PDFBridgeEvince.h"
 #include "PDFBridge/PDFBridgeSumatra.h"
 #include "PDFBridge/PDFFile.h"
+#include "Tester/TesterPanel.h"
 #include <cstdint>
 #include <vector>
 
@@ -70,6 +71,17 @@ struct BoardView {
 	PDFFile pdfFile{pdfBridge};
 
 	Preferences::BoardSettings boardSettings{keybindings, backgroundImage, pdfFile};
+
+	// V-I tester (OpenBoardView fork addition)
+	Tester::TesterPanel tester{obvconfig};
+	Tester::TesterHost testerHost;
+	bool m_showTester = true;
+	void TesterInitHost();
+	void TesterSetLanguage(int lang);
+	bool TesterIsDark();
+	void TesterSetTheme(bool dark);
+	void TesterFocusPin(std::shared_ptr<Pin> pin);
+	bool TesterWantsFrames() const { return m_showTester && tester.WantsFrames(); }
 
 	bool debug                   = false;
 	int history_file_has_changed = 0;

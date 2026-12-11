@@ -68,6 +68,13 @@ set(SOURCES
 	BoardView.cpp
 	Board.cpp
 	BRDBoard.cpp
+	Tester/Lang.cpp
+	Tester/SerialPort.cpp
+	Tester/ViCurve.cpp
+	Tester/ViDevice.cpp
+	Tester/NetAnalysis.cpp
+	Tester/ProbeSession.cpp
+	Tester/TesterPanel.cpp
 	Crypto/des.c
 	FileFormats/BRDFileBase.cpp
 	FileFormats/ADFile.cpp
@@ -83,6 +90,7 @@ set(SOURCES
 	FileFormats/FZFile.cpp
 	FileFormats/GenCADFile.cpp
 	FileFormats/XZZPCBFile.cpp
+	FileFormats/TVWFile.cpp
 	NetList.cpp
 	PartList.cpp
 	Renderers/Renderers.cpp
@@ -175,7 +183,7 @@ add_executable(${PROJECT_NAME_LOWER}
 )
 
 if(MINGW) # Dirty fix to force linking all libs (esp. libstdc++) statically for Windows
-	set(CMAKE_EXE_LINKER_FLAGS "-static -static-libgcc -static-libstdc++")
+	set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static -static-libgcc -static-libstdc++")
 	set_target_properties(${PROJECT_NAME_LOWER} PROPERTIES LINK_SEARCH_END_STATIC 1)
 elseif(APPLE)
 	set_target_properties(${PROJECT_NAME_LOWER} PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/asset/MacOSXBundleInfo.plist.in")
@@ -239,3 +247,7 @@ install(TARGETS
 	${PROJECT_NAME_LOWER}
 	RUNTIME DESTINATION ${INSTALL_RUNTIME_DIR}
 	BUNDLE DESTINATION ${INSTALL_BUNDLE_DIR})
+
+# V-I tester: serial worker thread
+find_package(Threads REQUIRED)
+target_link_libraries(${PROJECT_NAME_LOWER} Threads::Threads)

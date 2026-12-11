@@ -29,6 +29,7 @@
 #include "FileFormats/FZFile.h"
 #include "FileFormats/GenCADFile.h"
 #include "FileFormats/XZZPCBFile.h"
+#include "FileFormats/TVWFile.h"
 #include "GUI/DPI.h"
 #include "GUI/Fonts.h"
 #include "GUI/widgets.h"
@@ -40,6 +41,9 @@
 #include "NetList.h"
 #include "PartList.h"
 #include "vectorhulls.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 #if _MSC_VER
 #define stricmp _stricmp
@@ -77,7 +81,15 @@ int BoardView::ConfigParse(void) {
 	backgroundImage.enabled = config.showBackgroundImage;
 
 	m_colors.readFromConfig(obvconfig);
+	// V-I tester fork: switch to the new dark theme once (colours stored by older versions would keep the old look)
+	if (!obvconfig.ParseBool("vitesterThemeInit", false)) {
+		obvconfig.WriteStr("colorTheme", "dark");
+		m_colors.ThemeSetStyle("dark");
+		m_colors.writeToConfig(obvconfig);
+		obvconfig.WriteBool("vitesterThemeInit", true);
+	}
 	keybindings.readFromConfig(obvconfig);
+	m_showTester = obvconfig.ParseBool("testerShow", true);
 
 	return 0;
 }
@@ -116,6 +128,8 @@ int BoardView::LoadFile(const filesystem::path &filepath) {
 				CAEFile *caefile = new CAEFile();
 				caefile->parse(buffer, config.CAEKey);
 				m_file = caefile;
+			} else if (check_fileext(filepath, ".tvw") || TVWFile::verifyFormat(buffer)) {
+				m_file = new TVWFile(buffer);
 			} else if (check_fileext(filepath, ".bom") || check_fileext(filepath, ".asc"))
 				m_file = new ASCFile(buffer, filepath);
 			else if (GenCADFile::verifyFormat(buffer))
@@ -141,7 +155,7 @@ int BoardView::LoadFile(const filesystem::path &filepath) {
 			else if (XZZPCBFile::verifyFormat(buffer))
 				m_file = new XZZPCBFile(buffer, config.XZZPCBKey);
 			else
-				m_error_msg = "Unrecognized file format.";
+				m_error_msg = T("Unrecognized file format.");
 
 			if (m_file && m_file->valid) {
 				LoadBoard(m_file);
@@ -175,6 +189,7 @@ int BoardView::LoadFile(const filesystem::path &filepath) {
 				m_lastFileOpenWasInvalid = false;
 				m_validBoard             = true;
 				m_error_msg.clear();
+				tester.OnBoardLoaded(m_board, filepath.string());
 			}
 		}
 	} else {
@@ -209,7 +224,7 @@ void BoardView::ShowInfoPane(void) {
 	ImGui::SetNextWindowPos(ImVec2(ds.x - m_info_surface.x, m_menu_height));
 	ImGui::SetNextWindowSize(m_info_surface);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-	ImGui::Begin("Info Panel",
+	ImGui::Begin(TRID("Info Panel"),
 	             NULL,
 	             ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
 	                 ImGuiWindowFlags_NoSavedSettings);
@@ -252,21 +267,21 @@ void BoardView::ShowInfoPane(void) {
 
 	if (m_board) {
 		ImGui::Columns(2);
-		ImGui::Text("Pins: %zu", m_board->Pins().size());
-		ImGui::Text("Parts: %zu", m_board->Components().size());
+		ImGui::Text(T("Pins: %zu"), m_board->Pins().size());
+		ImGui::Text(T("Parts: %zu"), m_board->Components().size());
 		ImGui::NextColumn();
-		ImGui::Text("Nets: %zu", m_board->Nets().size());
-		ImGui::TextWrapped("Size: %0.2f x %0.2f\"", m_boardWidth / 1000.0f, m_boardHeight / 1000.0f);
+		ImGui::Text(T("Nets: %zu"), m_board->Nets().size());
+		ImGui::TextWrapped(T("Size: %0.2f x %0.2f\""), m_boardWidth / 1000.0f, m_boardHeight / 1000.0f);
 		ImGui::Columns(1);
 		ImGui::Separator();
-		if (ImGui::Checkbox("Zoom on selected net", &config.infoPanelCenterZoomNets)) {
+		if (ImGui::Checkbox(TRID("Zoom on selected net"), &config.infoPanelCenterZoomNets)) {
 			obvconfig.WriteBool("infoPanelCenterZoomNets", config.infoPanelCenterZoomNets);
 		}
-		if (ImGui::Checkbox("Select all parts on net", &config.infoPanelSelectPartsOnNet)) {
+		if (ImGui::Checkbox(TRID("Select all parts on net"), &config.infoPanelSelectPartsOnNet)) {
 			obvconfig.WriteBool("infoPanelSelectPartsOnNet", config.infoPanelSelectPartsOnNet);
 		}
 	} else {
-		ImGui::Text("No board currently loaded.");
+		ImGui::Text("%s", T("No board currently loaded."));
 	}
 
 	if (m_partHighlighted.size()) {
@@ -275,7 +290,7 @@ void BoardView::ShowInfoPane(void) {
 
 		for (auto part : m_partHighlighted) {
 
-			ImGui::Text(" ");
+			ImGui::Text("%s", T(" "));
 
 			if (ImGui::SmallButton(part->name.c_str())) {
 				if (!BoardElementIsVisible(part)) FlipBoard();
@@ -330,7 +345,7 @@ void BoardView::ShowInfoPane(void) {
 			}
 
 			ImGui::SameLine();
-			ImGui::Text("%zu Pin(s)", part->pins.size());
+			ImGui::Text(T("%zu Pin(s)"), part->pins.size());
 			ImGui::SameLine();
 			{
 				char name_and_id[128];
@@ -356,12 +371,12 @@ void BoardView::ShowInfoPane(void) {
 					pdfBridge.DocumentSearch(part->name, wholeWordsOnly, caseSensitive);
 				}
 				ImGui::SameLine();
-				ImGui::Checkbox("Whole words only", &wholeWordsOnly);
+				ImGui::Checkbox(TRID("Whole words only"), &wholeWordsOnly);
 				ImGui::SameLine();
-				ImGui::Checkbox("Case sensitive", &caseSensitive);
+				ImGui::Checkbox(TRID("Case sensitive"), &caseSensitive);
 			}
 
-			if (part->mfgcode.size()) ImGui::TextWrapped("%s", part->mfgcode.c_str());
+			if (part->mfgcode.size()) ImGui::TextWrapped(T("%s"), part->mfgcode.c_str());
 
 			/*
 			 * Generate the pin# and net table
@@ -402,7 +417,7 @@ void BoardView::ShowInfoPane(void) {
 			ImGui::PopItemWidth();
 
 		} // for each part in the list
-		ImGui::Text(" ");
+		ImGui::Text("%s", T(" "));
 		ImGui::Separator();
 		ImGui::Separator();
 		ImGui::Separator();
@@ -437,7 +452,7 @@ void BoardView::ContextMenu(void) {
 	 */
 	ImGui::SetNextWindowPos(ImVec2(DPIF(50), DPIF(50)));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-	if (ImGui::BeginPopupModal("Annotations", &dummy, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (ImGui::BeginPopupModal(TRID("Annotations"), &dummy, ImGuiWindowFlags_AlwaysAutoResize)) {
 
 		if (m_showContextMenu) {
 			note.clear();
@@ -531,7 +546,7 @@ void BoardView::ContextMenu(void) {
 							m_annotationnew_retain  = false;
 						}
 
-						ImGui::Text("%c(%0.0f,%0.0f) %s, %s%c%s%c",
+						ImGui::Text(T("%c(%0.0f,%0.0f) %s, %s%c%s%c"),
 						            m_current_side ? 'B' : 'T',
 						            tx,
 						            ty,
@@ -544,7 +559,7 @@ void BoardView::ContextMenu(void) {
 						                          &note,
 						                          ImVec2(DPI(600), ImGui::GetTextLineHeight() * 8));
 
-						if (ImGui::Button("Update##1") || keybindings.isPressed("Validate")) {
+						if (ImGui::Button(TRID("Update##1")) || keybindings.isPressed("Validate")) {
 							m_annotationedit_retain = false;
 							m_annotations.Update(m_annotations.annotations[m_annotation_clicked_id].id, note);
 							m_annotations.GenerateList();
@@ -553,7 +568,7 @@ void BoardView::ContextMenu(void) {
 							ImGui::CloseCurrentPopup();
 						}
 						ImGui::SameLine();
-						if (ImGui::Button("Cancel##1")) {
+						if (ImGui::Button(TRID("Cancel##1"))) {
 							ImGui::CloseCurrentPopup();
 							m_annotationnew_retain = false;
 							note.clear();
@@ -566,7 +581,7 @@ void BoardView::ContextMenu(void) {
 				 * For generating a new annotation
 				 */
 				if ((m_annotation_clicked_id < 0) && (m_annotationnew_retain == false)) {
-					ImGui::Text("%c(%0.0f,%0.0f) %s %s%c%s%c",
+					ImGui::Text(T("%c(%0.0f,%0.0f) %s %s%c%s%c"),
 					            m_current_side ? 'B' : 'T',
 					            tx,
 					            ty,
@@ -576,7 +591,7 @@ void BoardView::ContextMenu(void) {
 					            pin.c_str(),
 					            partn.empty() || pin.empty() ? ' ' : ']');
 				}
-				if ((m_annotation_clicked_id < 0) || ImGui::Button("Add New##1") || m_annotationnew_retain) {
+				if ((m_annotation_clicked_id < 0) || ImGui::Button(TRID("Add New##1")) || m_annotationnew_retain) {
 
 					if (m_annotationnew_retain == false) {
 						note_new.clear();
@@ -585,7 +600,7 @@ void BoardView::ContextMenu(void) {
 						m_annotationedit_retain = false;
 					}
 
-					ImGui::Text("Create new annotation for: %c(%0.0f,%0.0f) %s %s%c%s%c",
+					ImGui::Text(T("Create new annotation for: %c(%0.0f,%0.0f) %s %s%c%s%c"),
 					            m_current_side ? 'B' : 'T',
 					            tx,
 					            ty,
@@ -599,7 +614,7 @@ void BoardView::ContextMenu(void) {
 					                          &note_new,
 					                          ImVec2(DPI(600), ImGui::GetTextLineHeight() * 8));
 
-					if (ImGui::Button("Apply##1") || keybindings.isPressed("Validate")) {
+					if (ImGui::Button(TRID("Apply##1")) || keybindings.isPressed("Validate")) {
 						m_annotationnew_retain = false;
 						SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "New annotation data: %s", note_new.c_str());
 
@@ -612,7 +627,7 @@ void BoardView::ContextMenu(void) {
 					}
 					/*
 					ImGui::SameLine();
-					if (ImGui::Button("Cancel")) {
+					if (ImGui::Button(TRID("Cancel"))) {
 					    ImGui::CloseCurrentPopup();
 					    m_annotationnew_retain = false;
 					}
@@ -621,7 +636,7 @@ void BoardView::ContextMenu(void) {
 					ImGui::SameLine();
 				}
 
-				if ((m_annotation_clicked_id >= 0) && (ImGui::Button("Remove"))) {
+				if ((m_annotation_clicked_id >= 0) && (ImGui::Button(TRID("Remove")))) {
 					m_annotations.Remove(m_annotations.annotations[m_annotation_clicked_id].id);
 					m_annotations.GenerateList();
 					m_needsRedraw = true;
@@ -633,7 +648,7 @@ void BoardView::ContextMenu(void) {
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel##2") || keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Cancel##2")) || keybindings.isPressed("CloseDialog")) {
 			note_new.clear();
 			m_annotationnew_retain  = false;
 			m_annotationedit_retain = false;
@@ -690,7 +705,7 @@ void BoardView::SearchColumnGenerate(const std::string &title,
 			if (results.first.empty() && (!m_searchNets || results.second.empty())) { // show suggestions only if there is no result at all
 				auto s = scparts.suggest(search);
 				if (s.size() > 0) {
-					ImGui::Text("Did you mean...");
+					ImGui::Text("%s", T("Did you mean..."));
 					ShowSearchResults(s, search, limit, &BoardView::FindComponent);
 				}
 			} else
@@ -701,7 +716,7 @@ void BoardView::SearchColumnGenerate(const std::string &title,
 			if (results.second.empty() && (!m_searchComponents || results.first.empty())) {
 				auto s = scnets.suggest(search);
 				if (s.size() > 0) {
-					ImGui::Text("Did you mean...");
+					ImGui::Text("%s", T("Did you mean..."));
 					ShowSearchResults(s, search, limit, &BoardView::FindNet);
 				}
 			} else
@@ -716,7 +731,7 @@ void BoardView::SearchComponent(void) {
 	bool dummy = true;
 	ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x/2, DPI(100)), 0, ImVec2(0.5f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-	if (ImGui::BeginPopupModal("Search for Component / Network",
+	if (ImGui::BeginPopupModal(TRID("Search for Component / Network"),
 	                           &dummy,
 	                           ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
 		//		char cs[128];
@@ -731,7 +746,7 @@ void BoardView::SearchComponent(void) {
 		// Column 1, implied.
 		//
 		//
-		if (ImGui::Button("Search")) {
+		if (ImGui::Button(TRID("Search"))) {
 			// FindComponent(first_button);
 			SearchCompound(first_button[0]);
 			SearchCompoundNoClear(first_button[1]);
@@ -741,13 +756,13 @@ void BoardView::SearchComponent(void) {
 		} // search button
 
 		ImGui::SameLine();
-		if (ImGui::Button("Reset")) {
+		if (ImGui::Button(TRID("Reset"))) {
 			FindComponent("");
 			ResetSearch();
 		} // reset button
 
 		ImGui::SameLine();
-		if (ImGui::Button("Exit") || keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Exit")) || keybindings.isPressed("CloseDialog")) {
 			FindComponent("");
 			ResetSearch();
 			ImGui::CloseCurrentPopup();
@@ -757,32 +772,32 @@ void BoardView::SearchComponent(void) {
 		//		ImGui::Dummy(ImVec2(DPI(200), 1));
 		//		ImGui::SameLine();
 		ImGui::PushItemWidth(-1);
-		ImGui::Text("ENTER: Search, ESC: Exit, TAB: next field");
+		ImGui::Text("%s", T("ENTER: Search, ESC: Exit, TAB: next field"));
 
 		{
 			ImGui::Separator();
-			search_params_changed |= ImGui::Checkbox("Components", &m_searchComponents);
+			search_params_changed |= ImGui::Checkbox(TRID("Components"), &m_searchComponents);
 
 			ImGui::SameLine();
-			search_params_changed |= ImGui::Checkbox("Nets", &m_searchNets);
+			search_params_changed |= ImGui::Checkbox(TRID("Nets"), &m_searchNets);
 
 			ImGui::SameLine();
-			search_params_changed |= ImGui::Checkbox("Including details", &searcher.configSearchDetails());
+			search_params_changed |= ImGui::Checkbox(TRID("Including details"), &searcher.configSearchDetails());
 
-			ImGui::Text(" Search mode: ");
+			ImGui::Text("%s", T(" Search mode: "));
 			ImGui::SameLine();
-			if (ImGui::RadioButton("Substring", searcher.isMode(SearchMode::Sub))) {
+			if (ImGui::RadioButton(TRID("Substring"), searcher.isMode(SearchMode::Sub))) {
 				search_params_changed = true;
 				searcher.setMode(SearchMode::Sub);
 			}
 			ImGui::SameLine();
-			if (ImGui::RadioButton("Prefix", searcher.isMode(SearchMode::Prefix))) {
+			if (ImGui::RadioButton(TRID("Prefix"), searcher.isMode(SearchMode::Prefix))) {
 				search_params_changed = true;
 				searcher.setMode(SearchMode::Prefix);
 			}
 			ImGui::SameLine();
 			ImGui::PushItemWidth(-1);
-			if (ImGui::RadioButton("Whole", searcher.isMode(SearchMode::Whole))) {
+			if (ImGui::RadioButton(TRID("Whole"), searcher.isMode(SearchMode::Whole))) {
 				search_params_changed = true;
 				searcher.setMode(SearchMode::Whole);
 			}
@@ -797,7 +812,7 @@ void BoardView::SearchComponent(void) {
 			std::string ui_number   = std::to_string(i + 1); // visual UI number is 1-based unlike 0-based indexing
 			std::string title       = "Item #" + ui_number;
 			std::string searchLabel = "##search" + ui_number;
-			ImGui::Text("%s", title.c_str());
+			ImGui::Text(T("%s"), title.c_str());
 
 			ImGui::PushItemWidth(-1);
 
@@ -929,8 +944,8 @@ void BoardView::Update() {
 		SearchComponent();
 		ContextMenu();
 
-		if (ImGui::BeginMenu("File")) {
-			if (ImGui::MenuItem("Open", keybindings.getKeyNames("Open").c_str())) {
+		if (ImGui::BeginMenu(TRID("File"))) {
+			if (ImGui::MenuItem(TRID("Open"), keybindings.getKeyNames("Open").c_str())) {
 				open_file = true;
 			}
 
@@ -949,7 +964,7 @@ void BoardView::Update() {
 			}
 			ImGui::Separator();
 
-			if (ImGui::MenuItem("Part/Net Search", keybindings.getKeyNames("Search").c_str())) {
+			if (ImGui::MenuItem(TRID("Part/Net Search"), keybindings.getKeyNames("Search").c_str())) {
 				if (m_validBoard) m_showSearch = true;
 			}
 
@@ -962,120 +977,147 @@ void BoardView::Update() {
 
 			ImGui::Separator();
 
-			if (ImGui::MenuItem("Quit", keybindings.getKeyNames("Quit").c_str())) {
+			if (ImGui::MenuItem(TRID("Quit"), keybindings.getKeyNames("Quit").c_str())) {
 				m_wantsQuit = true;
 			}
 			ImGui::EndMenu();
 		}
-		if (ImGui::BeginMenu("View")) {
-			if (ImGui::MenuItem("Flip board", keybindings.getKeyNames("Flip").c_str())) {
+		if (ImGui::BeginMenu(TRID("View"))) {
+			if (ImGui::MenuItem(TRID("Flip board"), keybindings.getKeyNames("Flip").c_str())) {
 				FlipBoard();
 			}
-			if (ImGui::MenuItem("Rotate CW", keybindings.getKeyNames("RotateCW").c_str())) {
+			if (ImGui::MenuItem(TRID("Rotate CW"), keybindings.getKeyNames("RotateCW").c_str())) {
 				Rotate(1);
 			}
-			if (ImGui::MenuItem("Rotate CCW", keybindings.getKeyNames("RotateCCW").c_str())) {
+			if (ImGui::MenuItem(TRID("Rotate CCW"), keybindings.getKeyNames("RotateCCW").c_str())) {
 				Rotate(-1);
 			}
-			if (ImGui::MenuItem("Reset View", keybindings.getKeyNames("Center").c_str())) {
+			if (ImGui::MenuItem(TRID("Reset View"), keybindings.getKeyNames("Center").c_str())) {
 				CenterView();
 			}
-			if (ImGui::MenuItem("Mirror Board", keybindings.getKeyNames("Mirror").c_str())) {
+			if (ImGui::MenuItem(TRID("Mirror Board"), keybindings.getKeyNames("Mirror").c_str())) {
 				Mirror();
 			}
 
 			ImGui::Separator();
-			if (MenuItemWithCheckbox("Show FPS", {}, config.showFPS)) {
+			if (MenuItemWithCheckbox(TRID("Show FPS"), {}, config.showFPS)) {
 				obvconfig.WriteBool("showFPS", config.showFPS);
 			}
 
-			if (MenuItemWithCheckbox("Show position", {}, config.showPosition)) {
+			if (MenuItemWithCheckbox(TRID("Show position"), {}, config.showPosition)) {
 				obvconfig.WriteBool("showPosition", config.showPosition);
 			}
 
-			if (MenuItemWithCheckbox("Show pins", keybindings.getKeyNames("TogglePins"), config.showPins)) {
+			if (MenuItemWithCheckbox(TRID("Show pins"), keybindings.getKeyNames("TogglePins"), config.showPins)) {
 				obvconfig.WriteBool("showPins", config.showPins);
 				m_needsRedraw = true;
 			}
 
-			if (MenuItemWithCheckbox("Show net web", {}, config.showNetWeb)) {
+			if (MenuItemWithCheckbox(TRID("Show net web"), {}, config.showNetWeb)) {
 				obvconfig.WriteBool("showNetWeb", config.showNetWeb);
 				m_needsRedraw = true;
 			}
 
-			if (MenuItemWithCheckbox("Show annotations", {}, config.showAnnotations)) {
+			if (MenuItemWithCheckbox(TRID("Show annotations"), {}, config.showAnnotations)) {
 				obvconfig.WriteBool("showAnnotations", config.showAnnotations);
 				m_needsRedraw = true;
 			}
 
 
-			if (MenuItemWithCheckbox("Show parts name", {}, config.showPartName)) {
+			if (MenuItemWithCheckbox(TRID("Show parts name"), {}, config.showPartName)) {
 				obvconfig.WriteBool("showPartName", config.showPartName);
 				m_needsRedraw = true;
 			}
 
-			if (MenuItemWithCheckbox("Show pins name", {}, config.showPinName)) {
+			if (MenuItemWithCheckbox(TRID("Show pins name"), {}, config.showPinName)) {
 				obvconfig.WriteBool("showPinName", config.showPinName);
 				m_needsRedraw = true;
 			}
 
-			if (MenuItemWithCheckbox("Show background image", {}, config.showBackgroundImage)) {
+			if (MenuItemWithCheckbox(TRID("Show background image"), {}, config.showBackgroundImage)) {
 				obvconfig.WriteBool("showBackgroundImage", config.showBackgroundImage);
 				backgroundImage.enabled = config.showBackgroundImage;
 			}
 
-			if (MenuItemWithCheckbox("Fill board", {}, config.boardFill)) {
+			if (MenuItemWithCheckbox(TRID("Fill board"), {}, config.boardFill)) {
 				obvconfig.WriteBool("boardFill", config.boardFill);
 				m_needsRedraw = true;
 			}
 
-			if (MenuItemWithCheckbox("Fill parts", {}, config.fillParts)) {
+			if (MenuItemWithCheckbox(TRID("Fill parts"), {}, config.fillParts)) {
 				obvconfig.WriteBool("fillParts", config.fillParts);
 				m_needsRedraw = true;
 			}
 
 			ImGui::Separator();
 
-			if (MenuItemWithCheckbox("Info Panel", keybindings.getKeyNames("InfoPanel"), config.showInfoPanel)) {
+			if (MenuItemWithCheckbox(TRID("Info Panel"), keybindings.getKeyNames("InfoPanel"), config.showInfoPanel)) {
 				obvconfig.WriteBool("showInfoPanel", config.showInfoPanel);
 			}
-			MenuItemWithCheckbox("Net List", keybindings.getKeyNames("NetList"), m_showNetList);
-			MenuItemWithCheckbox("Part List", keybindings.getKeyNames("PartList"), m_showPartList);
+			MenuItemWithCheckbox(TRID("Net List"), keybindings.getKeyNames("NetList"), m_showNetList);
+			MenuItemWithCheckbox(TRID("Part List"), keybindings.getKeyNames("PartList"), m_showPartList);
+			if (MenuItemWithCheckbox(TRID("V-I Tester"), keybindings.getKeyNames("TesterToggle"), m_showTester))
+				obvconfig.WriteBool("testerShow", m_showTester);
+
+			ImGui::Separator();
+			if (ImGui::BeginMenu(TRID("Language"))) {
+				for (int l = 0; l < Tester::kLangCount; l++)
+					if (ImGui::MenuItem(Tester::LanguageName(l), nullptr, Tester::GetLanguage() == l)) TesterSetLanguage(l);
+				ImGui::EndMenu();
+			}
+			if (ImGui::BeginMenu(TRID("Theme"))) {
+				bool dark = TesterIsDark();
+				if (ImGui::MenuItem(TRID("Dark"), nullptr, dark)) TesterSetTheme(true);
+				if (ImGui::MenuItem(TRID("Light"), nullptr, !dark)) TesterSetTheme(false);
+				ImGui::EndMenu();
+			}
 
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Help##1")) {
+		if (ImGui::BeginMenu(TRID("Help##1"))) {
 			helpControls.menuItem();
 			helpAbout.menuItem();
 
 			ImGui::EndMenu();
 		}
 
+		// always-visible switch for the tester window
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, m_showTester ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImVec4(0.42f, 0.71f, 1.0f, 1.0f));
+			std::string lbl = std::string(m_showTester ? "[x] " : "[ ] ") + Tester::T("V-I Tester") + "###menutester";
+			if (ImGui::MenuItem(lbl.c_str())) {
+				m_showTester = !m_showTester;
+				obvconfig.WriteBool("testerShow", m_showTester);
+			}
+			ImGui::PopStyleColor();
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s (%s)", Tester::T("V-I tester: show/hide the window"), keybindings.getKeyNames("TesterToggle").c_str());
+		}
+
 		ImGui::SameLine();
 		ImGui::Dummy(ImVec2(DPI(10), 1));
 		ImGui::SameLine();
-		if (ImGui::Checkbox("Annotations", &config.showAnnotations)) {
+		if (ImGui::Checkbox(TRID("Annotations"), &config.showAnnotations)) {
 			obvconfig.WriteBool("showAnnotations", config.showAnnotations);
 			m_needsRedraw = true;
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Checkbox("Netweb", &config.showNetWeb)) {
+		if (ImGui::Checkbox(TRID("Netweb"), &config.showNetWeb)) {
 			obvconfig.WriteBool("showNetWeb", config.showNetWeb);
 			m_needsRedraw = true;
 		}
 
 		ImGui::SameLine();
 		{
-			if (ImGui::Checkbox("Pins", &config.showPins)) {
+			if (ImGui::Checkbox(TRID("Pins"), &config.showPins)) {
 				obvconfig.WriteBool("showPins", config.showPins);
 				m_needsRedraw = true;
 			}
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Checkbox("Image", &config.showBackgroundImage)) {
+		if (ImGui::Checkbox(TRID("Image"), &config.showBackgroundImage)) {
 			obvconfig.WriteBool("showBackgroundImage", config.showBackgroundImage);
 			backgroundImage.enabled = config.showBackgroundImage;
 			m_needsRedraw = true;
@@ -1085,48 +1127,48 @@ void BoardView::Update() {
 		ImGui::Dummy(ImVec2(DPI(40), 1));
 
 		ImGui::SameLine();
-		if (ImGui::Button(" - ")) {
+		if (ImGui::Button(TRID(" - "))) {
 			Zoom(m_board_surface.x / 2, m_board_surface.y / 2, -config.zoomFactor);
 		}
 		ImGui::SameLine();
-		if (ImGui::Button(" + ")) {
+		if (ImGui::Button(TRID(" + "))) {
 			Zoom(m_board_surface.x / 2, m_board_surface.y / 2, config.zoomFactor);
 		}
 		ImGui::SameLine();
 		ImGui::Dummy(ImVec2(DPI(20), 1));
 		ImGui::SameLine();
-		if (ImGui::Button("-")) {
+		if (ImGui::Button(TRID("-"))) {
 			Zoom(m_board_surface.x / 2, m_board_surface.y / 2, -config.zoomFactor / config.zoomModifier);
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("+")) {
+		if (ImGui::Button(TRID("+"))) {
 			Zoom(m_board_surface.x / 2, m_board_surface.y / 2, config.zoomFactor / config.zoomModifier);
 		}
 
 		ImGui::SameLine();
 		ImGui::Dummy(ImVec2(DPI(20), 1));
 		ImGui::SameLine();
-		if (ImGui::Button(" < ")) {
+		if (ImGui::Button(TRID(" < "))) {
 			Rotate(-1);
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button(" ^ ")) {
+		if (ImGui::Button(TRID(" ^ "))) {
 			FlipBoard();
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button(" > ")) {
+		if (ImGui::Button(TRID(" > "))) {
 			Rotate(1);
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button("X")) {
+		if (ImGui::Button(TRID("X"))) {
 			CenterView();
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button("CLEAR")) {
+		if (ImGui::Button(TRID("CLEAR"))) {
 			ClearAllHighlights();
 		}
 
@@ -1134,16 +1176,16 @@ void BoardView::Update() {
 		ImGui::SameLine();
 		ImVec2 tz = ImGui::CalcTextSize("Search             ");
 		ImGui::PushItemWidth(-tz.x);
-		ImGui::Text("Search");
+		ImGui::Text("%s", T("Search"));
 		ImGui::SameLine();
 		ImGui::PushItemWidth(-DPI(1));
-		if (ImGui::InputText("##ansearch", m_search, 128, 0)) {
+		if (ImGui::InputText(TRID("##ansearch"), m_search, 128, 0)) {
 		}
 		ImGui::PopItemWidth();
 		*/
 
 		if (m_showContextMenu && m_file && config.showAnnotations) {
-			ImGui::OpenPopup("Annotations");
+			ImGui::OpenPopup(TRID("Annotations"));
 		}
 
 		helpAbout.render();
@@ -1159,24 +1201,24 @@ void BoardView::Update() {
 		boardSettings.render();
 
 		if (m_showSearch && m_file) {
-			ImGui::OpenPopup("Search for Component / Network");
+			ImGui::OpenPopup(TRID("Search for Component / Network"));
 		}
 
-		if (ImGui::BeginPopupModal("Error opening file")) {
-			ImGui::Text("There was an error opening the file: %s", m_lastFileOpenName.c_str());
+		if (ImGui::BeginPopupModal(TRID("Error opening file"))) {
+			ImGui::Text(T("There was an error opening the file: %s"), m_lastFileOpenName.c_str());
 			if (!m_error_msg.empty()) {
-				ImGui::Text("%s", m_error_msg.c_str());
+				ImGui::Text(T("%s"), m_error_msg.c_str());
 			}
 			if (m_file && !m_file->error_msg.empty()) {
-				ImGui::Text("%s", m_file->error_msg.c_str());
+				ImGui::Text(T("%s"), m_file->error_msg.c_str());
 			}
-			if (ImGui::Button("OK")) {
+			if (ImGui::Button(TRID("OK"))) {
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::EndPopup();
 		}
 		if (m_lastFileOpenWasInvalid) {
-			ImGui::OpenPopup("Error opening file");
+			ImGui::OpenPopup(TRID("Error opening file"));
 			m_lastFileOpenWasInvalid = false;
 		}
 		ImGui::EndMainMenuBar();
@@ -1221,7 +1263,7 @@ void BoardView::Update() {
 	ImGui::Begin("status", nullptr, flags | ImGuiWindowFlags_NoFocusOnAppearing);
 	if (m_file && m_board && m_pinSelected) {
 		auto pin = m_pinSelected;
-		ImGui::Text("Part: %s   Pin: %s   Net: %s   Probe: %d   (%s.)",
+		ImGui::Text(T("Part: %s   Pin: %s   Net: %s   Probe: %d   (%s.)"),
 		            pin->component->name.c_str(),
 		            pin->name.c_str(),
 		            pin->net->name.c_str(),
@@ -1231,17 +1273,17 @@ void BoardView::Update() {
 		ImVec2 spos = ImGui::GetMousePos();
 		ImVec2 pos  = ScreenToCoord(spos.x, spos.y);
 		if (config.showFPS == true) {
-			ImGui::Text("FPS: %0.0f ", ImGui::GetIO().Framerate);
+			ImGui::Text(T("FPS: %0.0f "), ImGui::GetIO().Framerate);
 			ImGui::SameLine();
 		}
 
 		if (debug) {
-			ImGui::Text("AnnID:%d ", m_annotation_clicked_id);
+			ImGui::Text(T("AnnID:%d "), m_annotation_clicked_id);
 			ImGui::SameLine();
 		}
 
 		if (config.showPosition == true) {
-			ImGui::Text("Position: %0.3f\", %0.3f\" (%0.2f, %0.2fmm)", pos.x / 1000, pos.y / 1000, pos.x * 0.0254, pos.y * 0.0254);
+			ImGui::Text(T("Position: %0.3f\", %0.3f\" (%0.2f, %0.2fmm)"), pos.x / 1000, pos.y / 1000, pos.x * 0.0254, pos.y * 0.0254);
 			ImGui::SameLine();
 		}
 
@@ -1249,11 +1291,11 @@ void BoardView::Update() {
 			if (m_validBoard) {
 				ImVec2 s = ImGui::CalcTextSize(fhistory.history[0]);
 				ImGui::SameLine(ImGui::GetWindowWidth() - s.x - 20);
-				ImGui::Text("%s", fhistory.history[0]);
+				ImGui::Text(T("%s"), fhistory.history[0]);
 				ImGui::SameLine();
 			}
 		}
-		ImGui::Text(" ");
+		ImGui::Text("%s", T(" "));
 	}
 	ImGui::End();
 	ImGui::PopStyleVar();
@@ -1295,6 +1337,22 @@ void BoardView::Update() {
 	ImGui::End();
 	ImGui::PopStyleColor();
 	ImGui::PopStyleVar();
+
+	// V-I tester marker, drawn in its own transparent window so the cached board draw list stays untouched
+	if (m_validBoard && m_showTester) {
+		TesterInitHost();
+		ImGui::SetNextWindowPos(ImVec2(0, m_menu_height));
+		ImGui::SetNextWindowSize(m_board_surface);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGui::Begin("tester_overlay", nullptr,
+		             ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+		                 ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav);
+		tester.DrawBoardOverlay(ImGui::GetWindowDrawList(), testerHost);
+		ImGui::End();
+		// windows with NoBringToFrontOnFocus are created at the back: keep the board surface below this overlay
+		if (ImGuiWindow *surf = ImGui::FindWindowByName("surface")) ImGui::BringWindowToDisplayBack(surf);
+		ImGui::PopStyleVar();
+	}
 
 	// Overlay
 	RenderOverlay();
@@ -1387,7 +1445,13 @@ void BoardView::HandleInput() {
 			ImGui::FocusWindow(nullptr, ImGuiFocusRequestFlags_UnlessBelowModal);
 		}
 
-		if (ImGui::IsMouseDragging(0)) {
+		if (m_showTester && tester.WantsBoardMouse()) {
+			// the V-I tester is drawing its area rectangle: the left button is its
+			ImVec2 mp = ImGui::GetMousePos();
+			ImVec2 bp = ScreenToCoord(mp.x, mp.y);
+			tester.BoardMouse(bp.x, bp.y, ImGui::IsMouseClicked(0), ImGui::IsMouseDown(0));
+			ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		} else if (ImGui::IsMouseDragging(0)) {
 			if ((m_dragging_token == 0) && (io.MouseClickedPos[0].x < m_board_surface.x)) m_dragging_token = 1; // own it.
 			if (m_dragging_token == 1) {
 				//		   if ((io.MouseClickedPos[0].x < m_info_surface.x)) {
@@ -1680,6 +1744,89 @@ void BoardView::RenderOverlay() {
 	if (m_showPartList) {
 		ShowPartList(&m_showPartList);
 	}
+	// F2 (rebindable) shows/hides the tester from anywhere
+	if (!ImGui::GetIO().WantTextInput && keybindings.isPressed("TesterToggle")) {
+		m_showTester = !m_showTester;
+		obvconfig.WriteBool("testerShow", m_showTester);
+	}
+	if (m_showTester) {
+		TesterInitHost();
+		tester.Draw(&m_showTester, testerHost);
+		if (!m_showTester) obvconfig.WriteBool("testerShow", false);
+	}
+}
+
+void BoardView::TesterSetLanguage(int lang) {
+	Tester::SetLanguage(lang);
+	obvconfig.WriteInt("testerLang", lang);
+	tester.OnLanguageChanged();
+}
+
+bool BoardView::TesterIsDark() {
+	return strcmp(obvconfig.ParseStr("colorTheme", "dark"), "dark") == 0;
+}
+
+void BoardView::TesterSetTheme(bool dark) {
+	const char *name = dark ? "dark" : "light";
+	obvconfig.WriteStr("colorTheme", name);
+	m_colors.ThemeSetStyle(name);
+	m_colors.writeToConfig(obvconfig);
+	m_needsRedraw = true;
+}
+
+void BoardView::TesterInitHost() {
+	if (testerHost.focusPin) return;
+	testerHost.focusPin      = [this](std::shared_ptr<Pin> pin) { TesterFocusPin(pin); };
+	testerHost.selectedPin   = [this]() { return m_validBoard ? m_pinSelected : std::shared_ptr<Pin>(); };
+	testerHost.coordToScreen = [this](float x, float y) { return CoordToScreen(x, y); };
+	testerHost.selectedPart  = [this]() {
+		if (!m_validBoard) return std::string();
+		if (!m_partHighlighted.empty() && m_partHighlighted.back()) return m_partHighlighted.back()->name;
+		if (m_pinSelected && m_pinSelected->component && !m_pinSelected->component->is_dummy()) return m_pinSelected->component->name;
+		return std::string();
+	};
+	testerHost.currentSide   = [this]() { return m_current_side; };
+	testerHost.isPressed     = [this](const char *name) { return keybindings.isPressed(name); };
+	testerHost.setLanguage   = [this](int l) { TesterSetLanguage(l); };
+	testerHost.isDark        = [this]() { return TesterIsDark(); };
+	testerHost.setTheme      = [this](bool d) { TesterSetTheme(d); };
+}
+
+// Centre the view on the pin the tester wants probed, select its net, flip to its side, zoom in if needed.
+void BoardView::TesterFocusPin(std::shared_ptr<Pin> pin) {
+	if (!pin || !m_board || !m_validBoard) return;
+	if (pin->board_side != kBoardSideBoth && (int)pin->board_side != m_current_side) FlipBoard(1);
+	m_pinSelected = pin;
+	m_pinHighlighted.clear();
+	for (auto &p : m_partHighlighted) p->visualmode = Component::CVMNormal;
+	m_partHighlighted.clear();
+	if (pin->net)
+		for (auto &p : pin->net->pins) m_pinHighlighted.push_back(p);
+
+	// zoom so that the part (or a small area around a pad) fills a good part of the view
+	float extent = 0;
+	if (pin->component && !pin->component->is_dummy() && pin->component->pins.size() > 1) {
+		float minx = pin->position.x, maxx = minx, miny = pin->position.y, maxy = miny;
+		for (auto &p : pin->component->pins) {
+			minx = std::min(minx, p->position.x);
+			maxx = std::max(maxx, p->position.x);
+			miny = std::min(miny, p->position.y);
+			maxy = std::max(maxy, p->position.y);
+		}
+		extent = std::max(maxx - minx, maxy - miny);
+	}
+	extent = std::max(extent, 150.0f) * 8.0f;
+	float want = std::min(m_board_surface.x, m_board_surface.y) / extent;
+	if (want > m_scale) m_scale = want;
+	SetTarget(pin->position.x, pin->position.y);
+	// keep the point out from under the tester window
+	float pl = testerHost.panelMin.x, pr = testerHost.panelMax.x, vw = m_board_surface.x;
+	if (m_showTester && pr > pl && pl < vw && pr > 0) {
+		float leftW = std::max(0.0f, pl), rightW = std::max(0.0f, vw - pr);
+		float want  = leftW >= rightW ? leftW / 2 : pr + rightW / 2;
+		if (std::max(leftW, rightW) > 120) Pan(DIR_RIGHT, vw / 2 - want);
+	}
+	m_needsRedraw = true;
 }
 
 /** End overlay & windows region **/
@@ -2911,7 +3058,7 @@ void BoardView::DrawPartTooltips(ImDrawList *draw) {
 				ImGui::PushStyleColor(ImGuiCol_Text, m_colors.annotationPopupTextColor);
 				ImGui::PushStyleColor(ImGuiCol_PopupBg, m_colors.annotationPopupBackgroundColor);
 				ImGui::BeginTooltip();
-				ImGui::Text("TP[%s]%s", pin->name.c_str(), pin->net->name.c_str());
+				ImGui::Text(T("TP[%s]%s"), pin->name.c_str(), pin->net->name.c_str());
 				ImGui::EndTooltip();
 				ImGui::PopStyleColor(2);
 				break;
@@ -2992,12 +3139,12 @@ void BoardView::DrawPartTooltips(ImDrawList *draw) {
 			ImGui::PushStyleColor(ImGuiCol_PopupBg, m_colors.annotationPopupBackgroundColor);
 			ImGui::BeginTooltip();
 			if (currentlyHoveredPin) {
-				ImGui::Text("%s\n[%s]%s",
+				ImGui::Text(T("%s\n[%s]%s"),
 				            currentlyHoveredPart->name.c_str(),
 				            (currentlyHoveredPin ? currentlyHoveredPin->name.c_str() : " "),
 				            (currentlyHoveredPin ? currentlyHoveredPin->net->name.c_str() : " "));
 			} else {
-				ImGui::Text("%s", currentlyHoveredPart->name.c_str());
+				ImGui::Text(T("%s"), currentlyHoveredPart->name.c_str());
 			}
 			ImGui::EndTooltip();
 			ImGui::PopStyleColor(2);
@@ -3013,7 +3160,7 @@ inline void BoardView::DrawPinTooltips(ImDrawList *draw) {
 		ImGui::PushStyleColor(ImGuiCol_Text, m_colors.annotationPopupTextColor);
 		ImGui::PushStyleColor(ImGuiCol_PopupBg, m_colors.annotationPopupBackgroundColor);
 		ImGui::BeginTooltip();
-		ImGui::Text("%s[%s]\n%s",
+		ImGui::Text(T("%s[%s]\n%s"),
 		            m_pinHighlightedHovered->component->name.c_str(),
 		            m_pinHighlightedHovered->name.c_str(),
 		            m_pinHighlightedHovered->net->name.c_str());
@@ -3046,7 +3193,7 @@ inline void BoardView::DrawAnnotations(ImDrawList *draw) {
 				ImGui::PushStyleColor(ImGuiCol_Text, m_colors.annotationPopupTextColor);
 				ImGui::PushStyleColor(ImGuiCol_PopupBg, m_colors.annotationPopupBackgroundColor);
 				ImGui::BeginTooltip();
-				ImGui::Text("%c(%0.0f,%0.0f) %s %s%c%s%c\n%s%s",
+				ImGui::Text(T("%c(%0.0f,%0.0f) %s %s%c%s%c\n%s%s"),
 				            m_current_side ? 'B' : 'T',
 				            ann.x,
 				            ann.y,

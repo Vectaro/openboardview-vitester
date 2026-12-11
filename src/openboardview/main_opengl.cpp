@@ -452,6 +452,8 @@ int main(int argc, char **argv) {
 			app.reloadFonts = false;
 		}
 
+		if (app.TesterWantsFrames()) sleepout = 30; // live V-I curve
+
 		if (!(sleepout--)) {
 #ifdef _WIN32
 			Sleep(50);

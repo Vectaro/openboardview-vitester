@@ -1,6 +1,9 @@
 #include "PartList.h"
 
 #include "imgui/imgui.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 PartList::PartList(KeyBindings &keyBindings, TcharStringCallback cbNetSelected) : keyBindings(keyBindings) {
 	cbNetSelected_ = cbNetSelected;
@@ -19,7 +22,7 @@ void PartList::Draw(const char *title, bool *p_open, Board *board) {
 	ImGui::Columns(1, "part_infos");
 	ImGui::Separator();
 
-	ImGui::Text("Name");
+	ImGui::Text("%s", T("Name"));
 	ImGui::NextColumn();
 	ImGui::Separator();
 
