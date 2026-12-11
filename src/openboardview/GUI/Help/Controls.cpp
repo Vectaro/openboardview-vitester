@@ -6,6 +6,9 @@
 
 #include "GUI/DPI.h"
 #include "version.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Help {
 
@@ -13,7 +16,7 @@ Controls::Controls(KeyBindings &keybindings) : keybindings(keybindings) {
 }
 
 void Controls::menuItem() {
-	if (ImGui::MenuItem("Controls")) {
+	if (ImGui::MenuItem(TRID("Controls"))) {
 		shown = true;
 	}
 }
@@ -23,10 +26,10 @@ void Controls::render() {
 	auto &io = ImGui::GetIO();
 	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), 0, ImVec2(0.5f, 0.5f));
 	ImGui::SetNextWindowSize(ImVec2(DPI(540), 0.0f));
-	if (ImGui::BeginPopupModal("Controls", &p_open)) {
+	if (ImGui::BeginPopupModal(TRID("Controls"), &p_open)) {
 		shown = false;
 
-		ImGui::Text("Keyboard controls");
+		ImGui::Text("%s", T("Keyboard controls"));
 		ImGui::Separator();
 
 		if (ImGui::BeginTable("KeyboardControls", 2, ImGuiTableFlags_BordersInnerV)) {
@@ -42,15 +45,15 @@ void Controls::render() {
 					ImGui::Dummy(ImVec2(0.0f, DPI(5)));
 				} else {
 					ImGui::TableSetColumnIndex(0);
-					ImGui::Text("%s", desc.second.c_str());
+					ImGui::TextUnformatted(T(desc.second.c_str()));
 					ImGui::TableSetColumnIndex(1);
-					ImGui::Text("%s", keybindings.getKeyNames(desc.first).c_str());
+					ImGui::TextUnformatted(keybindings.getKeyNames(desc.first).c_str());
 				}
 			}
 			ImGui::EndTable();
 		}
 		ImGui::Separator();
-		ImGui::Text("Mouse controls");
+		ImGui::Text("%s", T("Mouse controls"));
 		ImGui::Separator();
 
 		if (ImGui::BeginTable("MouseControls", 2, ImGuiTableFlags_BordersInnerV)) {
@@ -59,38 +62,38 @@ void Controls::render() {
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);
-			ImGui::Text("Highlight pins on network");
+			ImGui::Text("%s", T("Highlight pins on network"));
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("Click (on pin)");
+			ImGui::Text("%s", T("Click (on pin)"));
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);
-			ImGui::Text("Move board");
+			ImGui::Text("%s", T("Move board"));
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("Click and drag");
+			ImGui::Text("%s", T("Click and drag"));
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);
-			ImGui::Text("Zoom (CTRL for finer steps)");
+			ImGui::Text("%s", T("Zoom (CTRL for finer steps)"));
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("Scroll");
+			ImGui::Text("%s", T("Scroll"));
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);
-			ImGui::Text("Flip board");
+			ImGui::Text("%s", T("Flip board"));
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("Middle click");
+			ImGui::Text("%s", T("Middle click"));
 
 			ImGui::TableNextRow();
 			ImGui::TableSetColumnIndex(0);
-			ImGui::Text("Annotations menu");
+			ImGui::Text("%s", T("Annotations menu"));
 			ImGui::TableSetColumnIndex(1);
-			ImGui::Text("Right click");
+			ImGui::Text("%s", T("Right click"));
 
 			ImGui::EndTable();
 		}
 
-		if (ImGui::Button("Close") || keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Close")) || keybindings.isPressed("CloseDialog")) {
 			ImGui::CloseCurrentPopup();
 		}
 
@@ -98,7 +101,7 @@ void Controls::render() {
 	}
 
 	if (shown) {
-		ImGui::OpenPopup("Controls");
+		ImGui::OpenPopup(TRID("Controls"));
 	}
 }
 

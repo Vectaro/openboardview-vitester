@@ -6,6 +6,9 @@
 
 #include "GUI/DPI.h"
 #include "version.h"
+#include "Tester/Lang.h"
+using Tester::T;
+using Tester::TRID;
 
 namespace Help {
 
@@ -28,7 +31,7 @@ About::About(KeyBindings &keybindings) : keybindings(keybindings) {
 }
 
 void About::menuItem() {
-	if (ImGui::MenuItem("About")) {
+	if (ImGui::MenuItem(TRID("About"))) {
 		shown = true;
 	}
 }
@@ -37,18 +40,18 @@ void About::render() {
 	bool p_open = true;
 	auto &io = ImGui::GetIO();
 	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), 0, ImVec2(0.5f, 0.5f));
-	if (ImGui::BeginPopupModal("About", &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (ImGui::BeginPopupModal(TRID("About"), &p_open, ImGuiWindowFlags_AlwaysAutoResize)) {
 		shown = false;
 
-		ImGui::Text("%s %s", OBV_NAME, OBV_VERSION);
-		ImGui::Text("Build %s %s", OBV_BUILD, __DATE__ " " __TIME__);
+		ImGui::Text(T("%s %s"), OBV_NAME, OBV_VERSION);
+		ImGui::Text(T("Build %s %s"), OBV_BUILD, __DATE__ " " __TIME__);
 		ImGui::TextLinkOpenURL(OBV_URL);
 		ImGui::Dummy(ImVec2(1, DPI(10)));
-		ImGui::Text("License info");
+		ImGui::Text("%s", T("License info"));
 		ImGui::Separator();
-		ImGui::TextWrapped("%s", OBV_LICENSE_TEXT_NONWRAPPED.c_str());
+		ImGui::TextWrapped(T("%s"), OBV_LICENSE_TEXT_NONWRAPPED.c_str());
 
-		if (ImGui::Button("Close") || keybindings.isPressed("CloseDialog")) {
+		if (ImGui::Button(TRID("Close")) || keybindings.isPressed("CloseDialog")) {
 			ImGui::CloseCurrentPopup();
 		}
 
@@ -56,7 +59,7 @@ void About::render() {
 	}
 
 	if (shown) {
-		ImGui::OpenPopup("About");
+		ImGui::OpenPopup(TRID("About"));
 	}
 }
 
